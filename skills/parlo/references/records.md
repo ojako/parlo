@@ -1,10 +1,10 @@
 # Learner records
 
-Run the installed `scripts/save_record.py` from the selected learner directory. The helper uses its current directory as its entire data root. Keep one active writer. Pass JSON as UTF-8 on standard input, using a quoted here-document with a delimiter absent from the payload if using a shell. Keep temporary payloads out of the checkout and lesson folder.
+Run the installed `scripts/save_record.py` and `scripts/dashboard.py` with the selected project as their working directory, including when data lives elsewhere. `save_record.py location` returns JSON with `data_dir` and `source`. The source is `environment` for a process-level `PARLO_DATA_DIR`, `.env` for the same key in the project’s `.env` file, or `working_directory` for the default, in that order. Relative paths resolve from the project, and `~` expands to the home directory. Keep one active writer. Pass JSON as UTF-8 on standard input, using a quoted here-document with a delimiter absent from the payload if using a shell. Keep temporary payloads out of the checkout and lesson folder.
 
 ## Check the data
 
-Run `lint` from the learner folder. It reads every supported profile and session format, checks observation fields and evidence rules, and verifies relationships between sessions, including corrections and delayed checks. Duplicate JSON keys, unknown fields and non-JSON numeric constants fail. Invalid notes produce file-level diagnostics and a nonzero exit status. An empty learner folder reports zero tracks and notes. Lint leaves all files as found.
+Run `lint` from the project. It reads every supported profile and session format, checks observation fields and evidence rules, and verifies relationships between sessions, including corrections and delayed checks. Duplicate JSON keys, unknown fields and non-JSON numeric constants fail. Invalid notes produce file-level diagnostics and a nonzero exit status. An empty learner folder reports zero tracks and notes. Lint leaves all files as found.
 
 ## Efficient reads
 

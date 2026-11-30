@@ -6,3 +6,4 @@ __pycache__/
 # Learner records when the checkout is used as a lesson folder
 /profile.json
 /sessions/
+/.env

@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl
 
+from data_location import data_location
 from save_record import VARIETIES, learner_history, progress_summary, render, safe_path
 
 ASSET_DIR = Path(__file__).resolve().parents[1] / "dashboard"
@@ -129,8 +130,10 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be between 0 and 65535")
+    root = Path.cwd()
     try:
-        views = ProgressViews(Path.cwd())
+        root, _ = data_location(root)
+        views = ProgressViews(root)
         views.get(None)  # Diagnose damaged records before issuing a working dashboard URL.
         with ThreadingHTTPServer(("127.0.0.1", args.port), DashboardRequest) as server:
             server.views = views
@@ -139,7 +142,7 @@ def main():
     except KeyboardInterrupt:
         pass
     except (OSError, ValueError, RecursionError) as exc:
-        parser.exit(1, f"Parlo could not open the learner dashboard in {Path.cwd()}: {exc}\n")
+        parser.exit(1, f"Parlo could not open the learner dashboard in {root}: {exc}\n")
 
 
 if __name__ == "__main__":

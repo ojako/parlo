@@ -1,6 +1,7 @@
 """Exercise the same stdin, working directory and files used by installed lessons."""
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -40,13 +41,15 @@ class RecordsTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
+        self.environment = os.environ.copy()
+        self.environment.pop("PARLO_DATA_DIR", None)
         self.root = Path(temp.name) / "learner"
         self.root.mkdir()
         self.command("profile", "--expected", "new", data=profile())
 
     def command(self, *args, data=None, raw=None, error=None):
         result = subprocess.run(
-            [sys.executable, str(HELPER), *args], cwd=self.root,
+            [sys.executable, str(HELPER), *args], cwd=self.root, env=self.environment,
             input=raw if raw is not None else json.dumps(data, ensure_ascii=False),
             capture_output=True, text=True, encoding="utf-8",
         )
@@ -356,7 +359,7 @@ class RecordsTest(unittest.TestCase):
         note.write_text(broken)
         other = self.root / "sessions/another.md"
         other.write_text('```json\n{"bad":NaN}\n```\n')
-        result = subprocess.run([sys.executable, str(HELPER), "lint"], cwd=self.root, capture_output=True, text=True)
+        result = subprocess.run([sys.executable, str(HELPER), "lint"], cwd=self.root, env=self.environment, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         for message in ("trip-1.md", "observations[0]", "another.md", "invalid JSON number"):
             self.assertIn(message, result.stderr)

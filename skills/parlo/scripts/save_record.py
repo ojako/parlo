@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read or save Parlo records in the current learner folder (one writer)."""
+"""Read or save Parlo records in the configured learner folder (one writer)."""
 
 import argparse
 import hashlib
@@ -14,7 +14,10 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from data_location import data_location
+
 SHARED = "learner_id explanation_language time_zone"
+OPTIONAL_SHARED = "display_name interests"
 TRACK = "variety goals interaction_preferences"
 PROFILE = f"schema_version language {SHARED} {TRACK}"
 VARIETIES = {"es": "es-ES", "fr": "fr-FR"}
@@ -75,6 +78,8 @@ def shared_settings(profile):
     settings = pick(profile, SHARED)
     if profile.get("display_name") is not None:
         settings["display_name"] = profile["display_name"]
+    if "interests" in profile:
+        settings["interests"] = profile["interests"]
     return settings
 
 
@@ -99,7 +104,7 @@ def load_profile(data):
     if data.get("schema_version") == 1:
         validate_profile(data)
         return profile_document(data, {})
-    fields(data, f"schema_version {SHARED} active_language languages", "display_name")
+    fields(data, f"schema_version {SHARED} active_language languages", OPTIONAL_SHARED)
     require(type(data["schema_version"]) is int and data["schema_version"] == 2, "unsupported schema_version")
     validate_language(data["active_language"])
     languages = data["languages"]
@@ -112,9 +117,11 @@ def load_profile(data):
 
 
 def validate_profile(profile):
-    fields(profile, PROFILE, "display_name")
+    fields(profile, PROFILE, OPTIONAL_SHARED)
     if profile.get("display_name") is not None:
         nonempty(profile["display_name"], "display_name")
+    if "interests" in profile:
+        texts(profile["interests"], "interests")
     common(profile)
     for key in ("learner_id", "explanation_language", "time_zone"):
         nonempty(profile[key], key)
@@ -333,7 +340,7 @@ def atomic_write(path, content, before_publish):
 
 
 def save_profile(root, patch, expected):
-    fields(patch, "", f"{PROFILE} display_name")
+    fields(patch, "", f"{PROFILE} {OPTIONAL_SHARED}")
     profile, token = read_profile(root)
     require(expected == token, "profile changed: reread history and reconcile the requested edit")
     if profile is None:
@@ -535,6 +542,7 @@ def progress_summary(history):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("location", help="show the resolved learner folder and configuration source")
     commands.add_parser("lint", help="strictly validate learner files without modifying them")
     for name, help_text in (("history", "read full lesson history"), ("progress", "read current ability evidence")):
         command = commands.add_parser(name, help=help_text)
@@ -548,8 +556,12 @@ def main():
     discard.add_argument("session_id")
     discard.add_argument("--expected", required=True, help="in-progress revision from history")
     args = parser.parse_args()
+    root = Path.cwd()
     try:
-        root = Path.cwd().resolve(strict=True)
+        root, source = data_location(root)
+        if args.command == "location":
+            print(render({"data_dir": str(root), "source": source}))
+            return
         if args.command == "lint":
             tracks, count = lint_records(root)
             print(f"Records valid: {tracks} language track(s), {count} session note(s) in {root}")
@@ -570,7 +582,7 @@ def main():
                 path = save_session(root, payload, args.expected, checkpoint=args.command == "checkpoint")
         print(f"Confirmed {path}")
     except (OSError, ValueError, RecursionError) as exc:
-        parser.exit(1, f"Parlo could not confirm {args.command} in {Path.cwd()}: {exc}\n")
+        parser.exit(1, f"Parlo could not confirm {args.command} in {root}: {exc}\n")
 
 
 if __name__ == "__main__":

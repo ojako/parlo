@@ -14,7 +14,23 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
 
 2. Open a fresh Codex chat and select **$parlo**. Parlo introduces itself and offers setup or a return to your saved lessons. It can help you choose a local learner folder. You can create an empty folder such as `~/Parlo lessons` and open it as your Codex project, use an existing learner folder, or practise without saving.
 3. Choose what Parlo calls you (a nickname is fine), French or Spanish, the language for explanations, and something you want to do. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.
-4. Say **“finish and save.”** Next time, open the same learner folder and send **$parlo**. Ask **“my progress”** for what you’ve managed, which hints helped and one thing to try next. Say **“how do I use Parlo?”** to hear the instructions again. Try **“Spanish today”**, **“Back to French”**, **“change my setup”** or **“check my level”** at any time.
+4. Say **“finish and save.”** Next time, open the same project and send **$parlo**. Ask **“my progress”** for what you’ve managed, which hints helped and one thing to try next. Say **“how do I use Parlo?”** to hear the instructions again. Try **“Spanish today”**, **“Back to French”**, **“change my setup”** or **“check my level”** at any time.
+
+## Choose where records live
+
+By default, Parlo stores your profile and lesson notes in the project folder you opened. To use a separate folder, say **“Keep my Parlo records in ~/Parlo lessons”**, or create that folder and add the following setting to the project’s `.env` file.
+
+```dotenv
+PARLO_DATA_DIR="~/Parlo lessons"
+```
+
+You can use an absolute path or a path relative to the project. Quote paths that contain spaces. Choose the folder containing your existing `profile.json` and `sessions/` to resume earlier lessons. Choosing a different folder switches which records Parlo uses. Moving existing records is a separate operation.
+
+Run Parlo commands from the project folder. A `PARLO_DATA_DIR` set in the process environment takes priority over `.env`. Ask **“Where are my records?”** or run this command to see the resolved folder and which setting selected it.
+
+```sh
+python3 "$HOME/.agents/skills/parlo/scripts/save_record.py" location
+```
 
 ## Voice and thinking effort
 
@@ -22,15 +38,15 @@ For a spoken lesson, open your learner chat and select **Start voice chat** when
 
 ## Live progress dashboard
 
-Say **“Parlo, open my dashboard”** from a chat in your learner folder. Parlo starts a local server and opens the progress view in the in-app browser when available. Leave it open beside your voice lesson. With as-you-go notes, new evidence appears after a checkpoint. With finish-only notes it appears when you save.
+Say **“Parlo, open my dashboard”** from a chat in your Parlo project. Parlo starts a local server and opens the progress view in the in-app browser when available. Leave it open beside your voice lesson. With as-you-go notes, new evidence appears after a checkpoint. With finish-only notes it appears when you save.
 
-To start the same dashboard yourself, run this from your **learner folder**:
+To start the same dashboard yourself, run this from your **project folder**.
 
 ```sh
 python3 "$HOME/.agents/skills/parlo/scripts/dashboard.py"
 ```
 
-Open the local URL it prints. Press Ctrl-C in that terminal to stop it. The server listens on your computer’s loopback interface. It reads the same local profile and Markdown notes as the tutor. Viewing another language does not change the active lesson.
+Open the local URL it prints. Press Ctrl-C in that terminal to stop it. The server listens on your computer’s loopback interface. It reads the same local profile and Markdown notes as the tutor. You can browse either language while continuing the active lesson. Restart the dashboard after changing the storage setting so it follows the newly selected folder.
 
 ## A plan across lessons
 
@@ -38,7 +54,7 @@ Ask **“What’s my plan?”** to hear what you’re working towards, where an 
 
 ## What gets saved
 
-`profile.json` remembers your optional preferred name, selected target and explanation language. Each target has its own goals, variety and teaching preferences. Choose “remember as we go” to keep a readable lesson note in `sessions/` as useful evidence emerges. If the chat ends unexpectedly, open the same learner folder to pick up from the last saved attempt. “Finish and save” completes the note. You can also save only at the end, practise unsaved, or discard the current unfinished note. Existing learners keep finish-only saving until they choose otherwise.
+`profile.json` remembers your optional preferred name, selected target and explanation language. Each target has its own goals, variety and teaching preferences. Choose “remember as we go” to keep a readable lesson note in `sessions/` as useful evidence emerges. If the chat ends unexpectedly, open the same project to pick up from the last saved attempt. “Finish and save” completes the note. You can also save only at the end, practise unsaved, or discard the current unfinished note. Existing learners keep finish-only saving until they choose otherwise.
 
 A learner who types « 18 h 30 ? » after a cue has made a workable suggestion. Next time Parlo can give them a different shift and let them choose the time unaided. A typed response supplies evidence about written interaction. Voice lessons record which audio, transcripts or captions were actually available.
 
@@ -46,7 +62,7 @@ Use one active writing session per learner folder. The helper checks the profile
 
 ## Check learner records
 
-From the learner folder run `python3 "$HOME/.agents/skills/parlo/scripts/save_record.py" lint`, or ask Parlo to **“check my records”**. It checks the profile, every session note and the references between visits. Failures identify the file and return a nonzero exit status. Lint is read-only, including for older profiles. The tutor checks the same record format when saving, and the dashboard checks it when reading.
+From the project folder run `python3 "$HOME/.agents/skills/parlo/scripts/save_record.py" lint`, or ask Parlo to **“check my records”**. It checks the profile, every session note and the references between visits. Failures identify the file and return a nonzero exit status. Lint is read-only, including for older profiles. The tutor checks the same record format when saving, and the dashboard checks it when reading.
 
 ## Improve a lesson
 
