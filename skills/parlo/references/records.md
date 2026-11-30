@@ -12,6 +12,7 @@ To remember a first choice, send a profile like this to `profile --expected new`
 {
   "schema_version": 1,
   "learner_id": "learner-01",
+  "display_name": "Sol",
   "language": "es",
   "variety": "es-ES",
   "goals": ["Use buses and trains"],
@@ -20,6 +21,8 @@ To remember a first choice, send a profile like this to `profile --expected new`
   "interaction_preferences": {"pace": "slow", "experience": "new to Spanish"}
 }
 ```
+
+The preferred name is optional and shared across languages. Omit it when skipped. A patch such as `{"display_name":"Luz"}` changes it and `{"display_name":null}` removes it. Keep the internal learner ID stable.
 
 Send subsequent choices to `profile --expected <profile_revision>` with only the changed fields. For example:
 
@@ -33,7 +36,7 @@ On disk, version 2 of `profile.json` stores `active_language` and a `languages` 
 
 ## Session
 
-Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.2.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
+Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.3.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
 
 Illustrative input for a learner who explicitly ended a lesson after one supported question:
 
@@ -45,7 +48,7 @@ Illustrative input for a learner who explicitly ended a lesson after one support
     "observed_at": "2026-11-29T17:10:00+01:00",
     "language": "es",
     "variety": "es-ES",
-    "tutor_version": "0.1.0",
+    "tutor_version": "0.3.0",
     "session_status": "ended_early",
     "observations": [{
       "observation_id": "o1",

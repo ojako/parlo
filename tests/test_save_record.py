@@ -173,6 +173,17 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual([entry["record"] for entry in self.history()["sessions"]], [meetup])
         self.assertEqual((self.root / "sessions/coffee.md").read_bytes(), original)
 
+    def test_optional_name_shared_across_tracks(self):
+        french = {"language": "fr", "goals": ["Arrange coffee"], "display_name": "Zoë 李"}
+        self.command("profile", "--expected", self.history()["profile_revision"], data=french)
+        spanish = json.loads(self.command("history", "--language", "es"))
+        self.assertEqual(spanish["profile"], dict(profile(), display_name="Zoë 李"))
+        self.command("profile", "--expected", spanish["profile_revision"],
+                     data={"display_name": "   "}, error="display_name")
+        self.command("profile", "--expected", spanish["profile_revision"], data={"display_name": None})
+        self.assertNotIn("display_name", self.history()["profile"])
+        self.assertEqual(json.loads(self.command("history", "--language", "es"))["profile"], profile())
+
     def test_existing_spanish_profile_and_notes_survive_adding_french(self):
         path = self.root / "profile.json"
         path.write_text(json.dumps(profile(), ensure_ascii=False), encoding="utf-8")

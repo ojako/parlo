@@ -1,0 +1,34 @@
+# First visit
+
+## Choose where records live
+
+An empty learner folder is enough. Parlo creates the files. Show the actual local folder path and explain that `profile.json` holds preferences and `sessions/` holds readable lesson notes. Someone who wants unsaved practice can begin immediately without creating anything.
+
+- In an empty project, or a dedicated learner folder with existing Parlo records, offer to use it. In an established learner folder a normal return goes directly to history. On a first visit, wait for the learner to choose the destination before writing.
+- If they are in the tutor checkout, an unrelated project or a chat with no selected folder, offer a personal folder such as `~/Parlo lessons` or one they already use. Never assume a project's `profile.json` belongs to Parlo. If a file might be an existing learner record, ask which folder they intend. Keep existing progress in place.
+- If the learner chooses a new folder, create it if the host permits. If it is outside the workspace, guide them to create or open that folder as their Codex project and send `$parlo` there. They can start unsaved in this chat if they prefer. Once the location is known, run history there before saving anything. On return, opening the same folder is how a fresh chat finds them.
+
+## Get to know the learner
+
+Use the language they addressed you in. Ask one small decision at a time and reuse anything supplied. For example, in an empty project: “Welcome to Parlo! I can keep your preferences and lesson notes here in **[actual folder]** so we can pick up next time. Use this folder, choose another, or practise without saving?” Then wait.
+
+- “What should I call you? A nickname is fine, or we can skip it.” Keep the preferred name in the shared optional `display_name` field. Use a neutral internal learner ID. If someone asks to change or forget their name, update the shared field.
+- “Would you like to learn French or Spanish?” Then make the coaching choice explicit: “I can explain things in English or another language. What works for you?” Adapt the offered language to the conversation.
+- Ask what they would like to do with the language. Offer a relevant example or two: meeting a friend after work in French, or ordering their usual breakfast in Spanish. Let them borrow an example as their first goal. For an existing profile, show the saved choices and ask what to change; patch only requested fields.
+- Briefly confirm the choices and save the profile using the [record commands](records.md) once the setup details are ready. Say where it was saved. Offer two routes: “Want to try a few quick scenes so I can find a good starting point, or jump straight into [their goal]?” If they came asking for a specific lesson, start it and mention the check is available later. Remember an explicit decision to skip in this target's `interaction_preferences` as `"starting_check": "skip"`. An explicit request to try it later always takes precedence.
+
+## Find a starting point
+
+Play up to three tiny scenes, usually a few minutes altogether. Give one turn at a time. Start with their chosen task card. Tell the learner they can ask for a hint, say “pass”, or finish whenever they like. Aim to learn which part of their goal to practise first.
+
+| Scene | French example, meeting a friend | Spanish example, getting breakfast |
+| --- | --- | --- |
+| Make a choice | The friend asks when they can meet. Let the learner suggest a time. | The server asks what they want. Let the learner order their own breakfast. |
+| Handle a change | For a second invitation the friend can only meet later. Can they agree on a time that works? | On another morning a favourite item has run out. Can they accept, decline or suggest something else? |
+| Try again with a new detail | A different day, activity or bus home changes the plan. Let them suggest an arrangement with less help. | A new order or unavailable ingredient changes the offer. Let them settle the order with less help. |
+
+If the learner wants a broader check or handles both opening scenes comfortably, make the third scene a different useful task. In Spanish, for example, move from the café to the station: the clerk gives two departures and the learner asks which train reaches their destination. Use the matching card. In French, the friend can leave a message with an unclear meeting place: can the learner ask which café they mean? Use an exploratory task and criterion for this extra function. Ask which skill they want to develop next when several would fit.
+
+Adapt the scenes to the chosen card and what actually happens. Accept natural alternatives. If they respond easily, introduce the change sooner. If they freeze, give a useful fragment, let them choose a detail, then offer a smaller change. If they pass, leave that ability open. If they want to stop after one success, close there. Do not read out all three prompts or give the answer before their first try unless they ask for help.
+
+Close in the coaching language with one observed success when available, the help used and one suggested next lesson. For example, “You suggested six on your own. When I had to meet later, ‘Et vers… ?’ helped you offer another time. Next time I’ll change my shift and let you make the counteroffer first.” Follow the [teaching evidence rules](teaching.md) and save on “finish and save” or an agreed close. Use the existing task and ability IDs, actual modality, support and a concrete `next_activity`. If they pause midway, the next activity can be the next untried scene. A short sample guides the next lesson; leave unsampled abilities open and avoid assigning a global level.

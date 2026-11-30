@@ -12,13 +12,13 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
    python3 -c 'from pathlib import Path; from shutil import copytree, ignore_patterns; copytree("skills/parlo", Path.home() / ".agents/skills/parlo", dirs_exist_ok=True, ignore=ignore_patterns(".DS_Store", "__pycache__"))'
    ```
 
-2. Create a dedicated learner folder, for example with `mkdir -m 700 "$HOME/Parlo lessons"`. Open **only that folder** as your Codex project. Your existing Parlo Spanish folder works too.
-3. Start a fresh chat, select **$parlo** and type or say **“I’m new to French. Explain in English. My shift ends at six and I’d like to meet a friend for coffee.”** Choose your own time when the friend asks. If you want a hand, ask for a hint. If the skill picker still shows the old version, restart the desktop app.
-4. Say **“finish and save.”** Try **“Spanish today. I’d like toast and coffee”** in the same folder. In a fresh chat, say **“Back to French.”** Your friend can offer a new invitation based on the French exchange. You can change the activity or the language for explanations at any time.
+2. Open a fresh Codex chat and select **$parlo**. That alone starts setup. Parlo will help you choose a local learner folder. You can create an empty folder such as `~/Parlo lessons` and open it as your Codex project, use an existing learner folder, or practise without saving.
+3. Choose what Parlo calls you (a nickname is fine), French or Spanish, the language for explanations, and something you want to do. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.
+4. Say **“finish and save.”** Next time, open the same learner folder and send **$parlo**. Try **“Spanish today”**, **“Back to French”**, **“change my setup”** or **“check my level”** at any time.
 
 ## What gets saved
 
-`profile.json` remembers your selected target and explanation language. Each target has its own goals, variety and teaching preferences. Each “finish and save” writes a readable Markdown note in `sessions/` with what you managed, any hints and one thing to try next. Ask for unsaved practice whenever you prefer. Closing a chat abruptly can lose the open lesson.
+`profile.json` remembers your optional preferred name, selected target and explanation language. Each target has its own goals, variety and teaching preferences. Each “finish and save” writes a readable Markdown note in `sessions/` with what you managed, any hints and one thing to try next. Ask for unsaved practice whenever you prefer. Closing a chat abruptly can lose the open lesson.
 
 A learner who types « 18 h 30 ? » after a cue has made a workable suggestion. Next time Parlo can give them a different shift and let them choose the time unaided. A typed response supplies evidence about written interaction. Voice lessons record which audio, transcripts or captions were actually available.
 

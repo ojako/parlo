@@ -70,17 +70,24 @@ def pick(obj, names):
     return {key: obj[key] for key in names.split()}
 
 
+def shared_settings(profile):
+    settings = pick(profile, SHARED)
+    if profile.get("display_name") is not None:
+        settings["display_name"] = profile["display_name"]
+    return settings
+
+
 def lesson_profile(document, language):
     """Project one language into the original CLI profile shape."""
     track = document["languages"].get(language, {
         "variety": VARIETIES[language], "goals": [], "interaction_preferences": {},
     })
-    return {"schema_version": 1, "language": language, **pick(document, SHARED), **track}
+    return {"schema_version": 1, "language": language, **shared_settings(document), **track}
 
 
 def profile_document(profile, languages):
     return {
-        "schema_version": 2, **pick(profile, SHARED), "active_language": profile["language"],
+        "schema_version": 2, **shared_settings(profile), "active_language": profile["language"],
         "languages": {**languages, profile["language"]: pick(profile, TRACK)},
     }
 
@@ -91,7 +98,7 @@ def load_profile(data):
     if data.get("schema_version") == 1:
         validate_profile(data)
         return profile_document(data, {})
-    fields(data, f"schema_version {SHARED} active_language languages")
+    fields(data, f"schema_version {SHARED} active_language languages", "display_name")
     require(type(data["schema_version"]) is int and data["schema_version"] == 2, "unsupported schema_version")
     validate_language(data["active_language"])
     languages = data["languages"]
@@ -104,7 +111,9 @@ def load_profile(data):
 
 
 def validate_profile(profile):
-    fields(profile, PROFILE)
+    fields(profile, PROFILE, "display_name")
+    if profile.get("display_name") is not None:
+        nonempty(profile["display_name"], "display_name")
     common(profile)
     for key in ("learner_id", "explanation_language", "time_zone"):
         nonempty(profile[key], key)
@@ -303,7 +312,7 @@ def atomic_write(path, content, before_publish):
 
 
 def save_profile(root, patch, expected):
-    fields(patch, "", PROFILE)
+    fields(patch, "", f"{PROFILE} display_name")
     profile, token = read_profile(root)
     require(expected == token, "profile changed: reread history and reconcile the requested edit")
     if profile is None:
