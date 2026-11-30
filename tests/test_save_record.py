@@ -1,0 +1,221 @@
+"""Exercise the same stdin, working directory and files used by installed lessons."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+HELPER = Path(__file__).resolve().parents[1] / "skills/parlo/scripts/save_record.py"
+
+
+def profile():
+    return {
+        "schema_version": 1, "learner_id": "Sol", "language": "es", "variety": "es-ES",
+        "goals": ["Usar el autobús"], "explanation_language": "English", "time_zone": "Europe/Madrid",
+        "interaction_preferences": {"pace": "slow", "correction": "at pauses"},
+    }
+
+
+def session():
+    return {
+        "schema_version": 1, "session_id": "trip-1", "observed_at": "2026-11-29T15:00:00+01:00",
+        "language": "es", "variety": "es-ES", "tutor_version": "0.1.0", "session_status": "completed",
+        "observations": [{
+            "observation_id": "q", "task_id": "check_exception", "task_version": "1",
+            "ability_id": "formulate_exception_question", "variant_id": "bus_saturday",
+            "attempt": "practice", "result": "achieved", "teaching_support": ["opening_cue"],
+            "interaction_conditions": ["reply captions visible"], "context": "changed_instance",
+            "evidence_basis": "transcript", "evidence_quality": "interpretable",
+            "evidence": "Preguntó por el sábado con una pista.", "next_action": "Try a new day without a cue.",
+            "review_on": None,
+        }],
+        "next_activity": "Ask about a different day.", "learner_note": "Más despacio, por favor.",
+    }
+
+
+class RecordsTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / "learner"
+        self.root.mkdir()
+        self.command("profile", "--expected", "new", data=profile())
+
+    def command(self, *args, data=None, raw=None, error=None):
+        result = subprocess.run(
+            [sys.executable, str(HELPER), *args], cwd=self.root,
+            input=raw if raw is not None else json.dumps(data, ensure_ascii=False),
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        if error is None:
+            self.assertEqual(result.returncode, 0, result.stderr)
+        else:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(error, result.stderr)
+            self.assertNotIn("Confirmed", result.stdout)
+        return result.stdout
+
+    def save(self, record, **kwargs):
+        self.command("session", data={"record": record}, **kwargs)
+
+    def history(self):
+        return json.loads(self.command("history"))
+
+    def test_unicode_round_trip_and_idempotent_retry(self):
+        payload = {"record": session(), "note": "El sábado · próxima vez"}
+        self.command("session", data=payload)
+        path = self.root / "sessions/trip-1.md"
+        original = path.read_bytes()
+        self.assertIn("Preguntó".encode(), original)
+        modified = path.stat().st_mtime_ns
+        self.command("session", data=payload)
+        self.assertEqual(modified, path.stat().st_mtime_ns)
+        self.assertEqual(self.history()["sessions"], [payload])
+        self.assertEqual(self.history()["profile"], profile())
+
+        payload["note"] = "Different note"
+        self.command("session", data=payload, error="conflict")
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_early_end_without_observations(self):
+        record = session()
+        record.update(session_status="ended_early", observations=[])
+        self.save(record)
+        self.assertEqual(self.history()["sessions"][0]["record"], record)
+
+    def test_invalid_evidence_is_rejected(self):
+        for change in [
+            {"evidence_quality": "uncertain"}, {"result": None},
+            {"teaching_support": ["hint"]}, {"interaction_conditions": "replayed"},
+            {"evidence_basis": "self_report", "attempt": "immediate_probe"},
+            {"result": "mastered"}, {"review_on": "2026-02-30"},
+            {"attempt": "delayed_probe"}, {"independent": True, "teaching_support": ["visible_target_wording"]},
+        ]:
+            with self.subTest(change=change):
+                record = session()
+                record["observations"][0].update(change)
+                self.save(record, error="could not confirm")
+                self.assertFalse((self.root / "sessions/trip-1.md").exists())
+
+    def test_unassessable_and_supported_probes_can_be_saved(self):
+        record = session()
+        obs = record["observations"][0]
+        obs.update(attempt="immediate_probe", teaching_support=["visible_target_wording"])
+        record["observations"].append(dict(
+            obs, observation_id="reply", ability_id="identify_exception_time", result=None,
+            evidence_quality="uncertain", evidence="Transcript gave two possible times, still unclear after checking.",
+        ))
+        self.save(record)
+        self.assertEqual(self.history()["sessions"][0]["record"], record)
+
+    def test_malformed_record_and_edited_history(self):
+        self.command("session", raw='{"record":', error="could not confirm")
+        self.command("profile", "--expected", "new", raw='{"goals":[],"goals":[]}', error="duplicate JSON key")
+        for change in [{"observed_at": "2026-11-29T09:00:00"}, {"schema_version": True}]:
+            self.save(dict(session(), **change), error="could not confirm")
+        record = session()
+        record["observations"] *= 2
+        self.save(record, error="duplicate observation_id")
+        self.save(session())
+        damaged = self.root / "sessions/trip-1.md"
+        damaged.write_text("```json\n{\n```\n", encoding="utf-8")
+        self.command("history", error=str(damaged))
+        self.save(dict(session(), session_id="trip-2"), error=str(damaged))
+        self.assertEqual(damaged.read_text(), "```json\n{\n```\n")
+        self.assertFalse((self.root / "sessions/trip-2.md").exists())
+
+    def test_profile_patch_and_stale_revision(self):
+        before = self.history()["profile_revision"]
+        path = self.root / "profile.json"
+        edited = dict(profile(), explanation_language="Português")
+        path.write_text(json.dumps(edited), encoding="utf-8")
+        patch = {"interaction_preferences": {"pace": "normal"}}
+        self.command("profile", "--expected", before, data=patch, error="profile changed")
+        self.assertEqual(json.loads(path.read_text()), edited)
+        fresh = self.history()["profile_revision"]
+        self.command("profile", "--expected", fresh, data=patch)
+        edited["interaction_preferences"]["pace"] = "normal"
+        self.assertEqual(self.history()["profile"], edited)
+
+    def test_malformed_profile_is_preserved(self):
+        path = self.root / "profile.json"
+        path.write_text("hand edit in progress")
+        self.command("history", error=str(path))
+        self.command("profile", "--expected", "new", data=profile(), error=str(path))
+        self.assertEqual(path.read_text(), "hand edit in progress")
+
+    def test_refuses_path_escape(self):
+        for key in ["../escape", "/private/tmp/escape", "sub/note", "..", "x\ny"]:
+            with self.subTest(key=key):
+                self.save(dict(session(), session_id=key), error="invalid session_id")
+        self.assertFalse((self.root / "sessions").exists())
+
+    def test_refuses_linked_directory_and_files_including_dangling_links(self):
+        outside = self.root.parent / "outside"
+        outside.mkdir()
+        directory = self.root / "sessions"
+        directory.symlink_to(outside, target_is_directory=True)
+        self.save(session(), error="plain directory")
+        self.command("history", error="plain directory")
+        directory.unlink()
+        directory.mkdir()
+        target = outside / "missing"
+        (directory / "trip-1.md").symlink_to(target)
+        self.save(session(), error="plain file")
+        self.assertFalse(target.exists())
+
+        original = self.root / "profile.json"
+        original.rename(outside / "original")
+        original.symlink_to(outside / "original")
+        self.command("profile", "--expected", "new", data={}, error="plain file")
+        self.assertEqual(json.loads((outside / "original").read_text()), profile())
+
+    def test_unavailable_destination(self):
+        directory = self.root / "sessions"
+        directory.write_text("occupied")
+        self.save(session(), error="plain directory")
+        self.assertEqual(directory.read_text(), "occupied")
+
+    def test_corrected_and_delayed_records_keep_source_evidence(self):
+        first = session()
+        self.save(first)
+        second = session()
+        second.update(session_id="trip-2", observed_at="2026-12-03T15:00:00+01:00")
+        obs = second["observations"][0]
+        obs.update(attempt="delayed_probe", prior_session_id="trip-1", teaching_support=[],
+                   context="changed_instance", evidence_basis="typed_answer", variant_id="train_friday",
+                   evidence="Asked about Friday unaided in text.", review_on="2026-12-10")
+        self.save(second)
+        correction = session()
+        correction.update(session_id="amend-1", observed_at="2026-12-04T15:00:00+01:00",
+                          learner_note="The question was still visible.")
+        obs = correction["observations"][0]
+        obs.update(supersedes={"session_id": "trip-2", "observation_id": "q"},
+                   teaching_support=["visible_target_wording"], variant_id="train_friday",
+                   attempt="delayed_probe", prior_session_id="trip-1", evidence_basis="typed_answer",
+                   evidence="Asked about Friday with the model visible.")
+        self.save(correction)
+        self.assertEqual([entry["record"] for entry in self.history()["sessions"]], [first, second, correction])
+        self.save(dict(correction, session_id="amend-2"), error="already superseded")
+
+    def test_bad_references_and_same_day_delayed_probe(self):
+        self.save(session())
+        record = dict(session(), session_id="trip-2", observed_at="2026-11-29T19:00:00+01:00")
+        obs = record["observations"][0]
+        obs.update(attempt="delayed_probe", prior_session_id="trip-1")
+        self.save(record, error="later day")
+        obs["prior_session_id"] = "missing"
+        self.save(record, error="earlier saved session")
+        record["observed_at"] = "2026-12-05T10:00:00+01:00"
+        obs.update(prior_session_id="trip-1", ability_id="identify_exception_time")
+        self.save(record, error="no prior observed practice")
+        del obs["prior_session_id"]
+        obs.update(attempt="practice", supersedes={"session_id": "trip-1", "observation_id": "q"})
+        self.save(record, error="no such observation")
+
+
+if __name__ == "__main__":
+    unittest.main()

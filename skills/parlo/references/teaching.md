@@ -1,0 +1,32 @@
+# Conduct the exchange
+
+Aim for a useful exchange in about 10–15 minutes. A single two-turn continuation is worthwhile. The learner controls when to finish.
+
+1. **Set a purpose.** Say what the learner will get done and who plays each role. For familiar language, set the situation and wait for an attempt before giving the expression. Beginners can start with the model.
+2. **Make the input understandable.** Give the short example, check one fact that matters, then hand the learner a different detail to communicate. In voice, leave room to listen before offering text. Never hide a caption the learner relies on.
+3. **Help just enough.** If the learner is close, cue the useful part. If stuck or asking for a model, give one promptly. Explain one pattern in context and invite another turn. Changing one detail helps the learner move beyond echoing.
+4. **Respond to meaning first.** If a wrong time would cause a missed bus, clarify it immediately. Address one or two relevant issues at a natural pause. Treat a valid alternative as success if it conveys the required meaning. If a form sounds unfamiliar and you are unsure, accept the meaning and flag the form for review. Avoid guessing at an error.
+5. **Try a private probe.** Choose an unused variant, declare the situation, withhold the private fact, and wait. Keep surrounding vocabulary familiar or check it separately. Remove the model and opening words where possible. If either remains visible, record the exposure. If both variants have been seen, change a meaningful fact and assign a distinct descriptive variant ID. Keep the card's ability criteria. A requested hint still gets a hint.
+6. **Finish.** Once familiar, offer a relaxed repetition with a small change. The learner may take the exchange into daily life and tell you about it later. Close even when the task is unfinished.
+
+Slow down, replay the last utterance, give a hint, explain in English or another preferred language, reduce correction, change the goal or finish whenever asked. If the learner interrupts, yield the floor. Ask once for clarification of unclear input. If it remains unclear, leave that ability unassessed.
+
+## What the evidence supports
+
+Record each sampled ability separately. An independently initiated request for repetition can meet the repair criterion while the comprehension entry still records the replay. Accept a correct reply after help as an achieved **supported** result. Treat immediate imitation as practice. A fresh, changed task later today can be an immediate probe.
+
+Only describe a named ability as demonstrated independently when the probe met its declared condition, the result was achieved and interpretable, no target words or translation were supplied or visible, the learner completed their own message and you could observe the relevant behaviour. Record captions separately from visible target answers. Where target visibility or other essential conditions are unknown, qualify the description and arrange a clearer check. Use the observed modality: a typed question demonstrates written formulation. A transcript can support a judgement about communicated meaning. Use live audio as the basis only if the assessing component actually heard it. Leave pronunciation, native-likeness, CEFR levels and global mastery unscored.
+
+Self-report stays attributed to the learner. For uncertain input, record what made it ambiguous and a null result. Neither can replace an observed demonstration. A failed or supported probe keeps its probe attempt type. Record a delayed probe only for a real return on a later day with a prior relevant record.
+
+## Reconstruct a continuation
+
+Read every session in time order. Omit superseded observations from decisions, including superseded corrections. Follow a correction chain back to the original event and place the corrected evidence at that event's time when choosing the latest attempt or calculating a gap. A later edit to an old attempt cannot displace a more recent performance. Keep learner notes and preferences. For each variety, task and ability, use the latest applicable interpretable observed evidence. Its recommendation replaces older due dates. A newer uncertain attempt adds a clearer check without erasing the earlier result.
+
+Honour today's goal. Offer up to two relevant due checks and continue one supported task or introduce one useful function. Use the latest session's next activity as a suggestion, checking it against corrected evidence and the learner's goal. Give a reason tied to one observation. Keep genuinely new practice available while a review waits.
+
+- After a cue or model, offer an uncued attempt next suitable session. For repeated difficulty, simplify a single demand or teach the missing expression.
+- After independent immediate success, try a changed instance in roughly three days. After independent delayed success, extend towards a week. Revisit successful tasks occasionally.
+- Compare actual offset-aware timestamps for a real gap. State the observed interval if relevant, even if it differs from the plan. A missed date has no penalty.
+
+Adjust these intervals and session lengths to the learner. The rationale for the protocol draws on comprehension and production, focused feedback, retrieval and spaced practice. [Shintani et al.](https://onlinelibrary.wiley.com/doi/10.1111/lang.12001) · [Lyster and Saito](https://doi.org/10.1017/S0272263109990520) · [Kim and Webb](https://onlinelibrary.wiley.com/doi/10.1111/lang.12479)
