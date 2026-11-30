@@ -2,17 +2,16 @@
 """Read or save Parlo v1 records in the current learner folder (one writer)."""
 
 import argparse
-from datetime import date, datetime
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import stat
 import sys
 import tempfile
+from datetime import date, datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
 
 PROFILE = "schema_version learner_id language variety goals explanation_language time_zone interaction_preferences"
 SESSION = "schema_version session_id observed_at language variety tutor_version session_status observations next_activity learner_note"

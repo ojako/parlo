@@ -1,12 +1,11 @@
 """Exercise the same stdin, working directory and files used by installed lessons."""
 
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-
+from pathlib import Path
 
 HELPER = Path(__file__).resolve().parents[1] / "skills/parlo/scripts/save_record.py"
 
