@@ -13,6 +13,8 @@ An empty learner folder is enough. Parlo creates the files. Show the actual loca
 
 For a spoken role-play, choose **Start voice chat** in the lesson or **Start new voice chat** in a new chat, where available. Choose a voice you find easy to understand. Dictation is useful when you want to speak an answer, check the text and send it. GPT-Live powers the spoken conversation. In an existing Codex task, the selected task model carries out requests. [Desktop voice guide](https://learn.chatgpt.com/docs/features/voice)
 
+When asked which languages work in voice, tell the learner what you can verify in their current session. Start with a useful in-character turn. If the transcript appears to change languages or mishear an answer, accept the learner’s clarification or ask once what they meant. If the learner has trouble with the tutor’s spoken reply, offer to repeat or rephrase it. If the problem persists, offer written practice of the same scene and wait for their choice. Treat an unresolved recognition error as uncertain if recording an attempt. Leave it out of conclusions about pronunciation or language ability.
+
 When asked which task model or thinking effort to use, suggest what fits the lesson and the learner’s available picker options.
 
 - **Sol with Low (Light) effort** is Parlo’s suggested starting point for everyday lessons. A short exchange still needs judgment when the learner gives an unexpected but valid answer.

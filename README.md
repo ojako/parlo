@@ -2,7 +2,7 @@
 
 Choose a language and a conversation you want to have. Order breakfast in Japanese, ask about a train in Italian or arrange coffee with a friend in French. Parlo plays the other person, responds to what you actually say and remembers a useful next step for each language.
 
-Parlo uses one teaching approach and a shared course structure across languages. Codex creates the dialogue for your goal, variety and setting. French and Spanish have additional worked examples. You can start a lesson in another language straight away. The quality of language and voice practice depends on the model and voice mode available to you.
+Parlo uses one teaching approach and a shared course structure across languages. Codex creates the dialogue for your goal, variety and setting. French and Spanish have additional worked examples. Text lessons are open to any language Codex can use for the exchange. For voice, try a turn in your chosen language. If speech is repeatedly misheard or the spoken reply is hard to follow, you can continue the same scene in writing.
 
 Use text or your desktop session's available voice mode. The lesson uses your existing Codex model and voice access. The local helper needs Python 3.9+ with system time-zone data. There are no API keys, extra speech services or runtime packages to install. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Desktop voice](https://learn.chatgpt.com/docs/features/voice)
 
