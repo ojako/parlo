@@ -543,8 +543,13 @@ def vocabulary_summary(events):
     return list(vocabulary.values())
 
 
-def progress_summary(history):
+def learner_today(profile):
+    return datetime.now(ZoneInfo(profile["time_zone"]) if profile else None).date()
+
+
+def progress_summary(history, today=None):
     """Project corrected evidence onto its original visit for the tutor and UI."""
+    today = (today or learner_today(history["profile"])).isoformat()
     slots = {}
     events = []
     recent_next_activity = None
@@ -588,12 +593,16 @@ def progress_summary(history):
         else:
             ability["latest_uncertain"] = event
         seen.add(obs["variant_id"])
+    for ability in abilities.values():
+        # Only the latest recommendation counts; a null date leaves the timing to the tutor.
+        planned = ability["latest"] and ability["latest"]["observation"]["review_on"]
+        ability["due"] = bool(planned) and planned <= today
     open_session = next((
         {"session_id": entry["record"]["session_id"], "revision": entry["revision"]}
         for entry in history["sessions"] if "revision" in entry
     ), None)
     summary = {
-        "active_language": history["active_language"], "saved_languages": history["saved_languages"],
+        "today": today, "active_language": history["active_language"], "saved_languages": history["saved_languages"],
         "profile": history["profile"], "profile_revision": history["profile_revision"],
         "open_session": open_session, "abilities": list(abilities.values()),
         "recent_next_activity": recent_next_activity, "vocabulary": vocabulary_summary(events),

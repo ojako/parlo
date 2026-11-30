@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl
@@ -33,7 +34,7 @@ def record_stamp(path):
 
 def record_files(root):
     """Notice atomic saves and manual edits to existing notes, without reading lesson contents."""
-    files = {}
+    files = {"day": time.strftime("%Y-%m-%d")}  # Due reviews change at midnight without a file change.
     profile = safe_path(root / "profile.json")
     if profile.exists():
         files[profile] = record_stamp(profile)
