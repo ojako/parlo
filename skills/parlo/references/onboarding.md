@@ -10,7 +10,7 @@ An empty learner folder is enough. Parlo creates the files. Show the actual loca
 
 ## Get to know the learner
 
-Use the language they addressed you in. Ask one small decision at a time and reuse anything supplied. For example, in an empty project: “Welcome to Parlo! I can keep your preferences and lesson notes here in **[actual folder]** so we can pick up next time. Use this folder, choose another, or practise without saving?” Then wait.
+Use the language they addressed you in. Ask one small decision at a time and reuse anything supplied. If the welcome already offered a folder, use the learner’s answer and continue with the next missing choice.
 
 - “What should I call you? A nickname is fine, or we can skip it.” Keep the preferred name in the shared optional `display_name` field. Use a neutral internal learner ID. If someone asks to change or forget their name, update the shared field.
 - “Would you like to learn French or Spanish?” Then make the coaching choice explicit: “I can explain things in English or another language. What works for you?” Adapt the offered language to the conversation.

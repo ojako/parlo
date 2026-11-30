@@ -12,9 +12,9 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
    python3 -c 'from pathlib import Path; from shutil import copytree, ignore_patterns; copytree("skills/parlo", Path.home() / ".agents/skills/parlo", dirs_exist_ok=True, ignore=ignore_patterns(".DS_Store", "__pycache__"))'
    ```
 
-2. Open a fresh Codex chat and select **$parlo**. That alone starts setup. Parlo will help you choose a local learner folder. You can create an empty folder such as `~/Parlo lessons` and open it as your Codex project, use an existing learner folder, or practise without saving.
+2. Open a fresh Codex chat and select **$parlo**. Parlo introduces itself and offers setup or a return to your saved lessons. It can help you choose a local learner folder. You can create an empty folder such as `~/Parlo lessons` and open it as your Codex project, use an existing learner folder, or practise without saving.
 3. Choose what Parlo calls you (a nickname is fine), French or Spanish, the language for explanations, and something you want to do. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.
-4. Say **“finish and save.”** Next time, open the same learner folder and send **$parlo**. Try **“Spanish today”**, **“Back to French”**, **“change my setup”** or **“check my level”** at any time.
+4. Say **“finish and save.”** Next time, open the same learner folder and send **$parlo**. Ask **“my progress”** for what you’ve managed, which hints helped and one thing to try next. Say **“how do I use Parlo?”** to hear the instructions again. Try **“Spanish today”**, **“Back to French”**, **“change my setup”** or **“check my level”** at any time.
 
 ## What gets saved
 
