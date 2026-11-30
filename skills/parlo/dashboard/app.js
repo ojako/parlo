@@ -1,5 +1,6 @@
 const languageNames = { es: "Spanish", fr: "French" };
 const abilities = {
+  coordinate_outing: "Coordinate an outing",
   propose_time: "Suggest a time", agree_new_time: "Agree on a new time",
   sequence_activities: "Put activities in order", describe_change: "Describe a change",
   ask_for_detail: "Ask for a detail", identify_detail: "Use the answer",
@@ -41,13 +42,16 @@ function resultFor(obs) {
   return obs.result === "partly_achieved" ? "Partly achieved" : "Needs practice";
 }
 
+function helpUsed(values) {
+  return values.map(s => supports[s] || s.replace(/^other: /, "")).join(", ");
+}
+
 function describeObservation(obs) {
   const item = node("div", null, "entry");
   item.append(node("h3", titleFor(obs)), node("p", [bases[obs.evidence_basis], resultFor(obs)].join(" · "), "meta"));
   item.append(node("p", obs.evidence));
   if (obs.teaching_support.length) {
-    const descriptions = obs.teaching_support.map(s => supports[s] || s.replace(/^other: /, ""));
-    item.append(node("p", "Help used · " + descriptions.join(", "), "support"));
+    item.append(node("p", "Help used · " + helpUsed(obs.teaching_support), "support"));
   }
   if (obs.interaction_conditions.length) {
     item.append(node("p", obs.interaction_conditions.join(" · "), "support"));
@@ -55,21 +59,29 @@ function describeObservation(obs) {
   return item;
 }
 
-function addSummaryItem(list, event, day, expanded) {
+function addSummaryItem(list, event, day, date, expanded, needsPractice) {
   const obs = event.observation;
   const item = node("li");
   const detail = node("details");
   detail.dataset.key = event.session_id + "/" + obs.observation_id;
   detail.open = expanded.has(detail.dataset.key);
-  detail.append(node("summary", titleFor(obs)), node("p", [bases[obs.evidence_basis], resultFor(obs)].join(" · "), "meta"),
+  detail.append(node("summary", titleFor(obs)), node("p", [date(event.observed_at), bases[obs.evidence_basis], resultFor(obs)].join(" · "), "meta"),
     node("p", obs.evidence));
+  if (obs.teaching_support.length) detail.append(node("p", "Help used · " + helpUsed(obs.teaching_support), "support"));
+  if (needsPractice) {
+    let reason;
+    if (obs.evidence_quality === "uncertain") reason = "The evidence was unclear. A fresh attempt can give Parlo a clearer picture.";
+    else if (obs.result !== "achieved") reason = "The exchange left part of the task unfinished.";
+    else reason = "Help was useful on this attempt. Parlo suggests trying a fresh example with less help.";
+    detail.append(node("p", reason, "helper"));
+  }
   const nextStep = obs.review_on ? "Review " + day(obs.review_on) : "Try next";
   detail.append(node("p", nextStep + " · " + obs.next_action, "helper"));
   item.append(detail);
   list.append(item);
 }
 
-function fillSummaries(rows, day, sameTrack) {
+function fillSummaries(rows, day, date, requested, sameTrack) {
   const panel = byId("evidence");
   const expanded = new Set(sameTrack ? Array.from(panel.querySelectorAll("details[open]"), el => el.dataset.key) : []);
   const focused = sameTrack && panel.contains(document.activeElement) && document.activeElement.closest("details")?.dataset.key;
@@ -83,11 +95,15 @@ function fillSummaries(rows, day, sameTrack) {
     const obs = event.observation;
     if (obs.evidence_basis === "self_report") continue;
     const achieved = obs.result === "achieved" && obs.evidence_quality === "interpretable";
-    addSummaryItem(achieved && !obs.teaching_support.length ? strengths : focus, event, day, expanded);
+    const needsPractice = !achieved || obs.teaching_support.length > 0;
+    addSummaryItem(needsPractice ? focus : strengths, event, day, date, expanded, needsPractice);
   }
   strengths.parentElement.hidden = !strengths.children.length;
   focus.parentElement.hidden = !focus.children.length;
-  panel.hidden = !strengths.children.length && !focus.children.length;
+  const requestedFocus = byId("requested-focus");
+  requestedFocus.hidden = !requested;
+  requestedFocus.querySelector("p").textContent = requested || "";
+  panel.hidden = !strengths.children.length && !focus.children.length && !requested;
   if (focused) {
     for (const detail of panel.querySelectorAll("details")) {
       if (detail.dataset.key === focused) detail.querySelector("summary").focus({ preventScroll: true });
@@ -181,6 +197,88 @@ function showLessons(notes, date, sameTrack) {
   }
 }
 
+function showProfile(profile, languageName) {
+  const container = byId("profile-data");
+  container.replaceChildren();
+  if (!profile) {
+    container.append(node("p", "After setup, your interests and goals appear here. Tell Parlo “Focus on…” to choose a practice priority.", "empty"));
+    return;
+  }
+  const shared = [
+    ["Preferred name", profile.display_name],
+    ["Interests", (profile.interests || []).join(", ")],
+    ["Explanations in", profile.explanation_language],
+  ];
+  const track = [["Goals", profile.goals.join(" · ")]];
+  const names = {
+    practice_focus: "Requested focus", correction: "Correction timing", pace: "Pace",
+    hints: "Hints", experience: "Experience", course: "Chosen course",
+    lesson_notes: "Saving lessons", starting_check: "Starting check",
+  };
+  const values = {
+    lesson_notes: { as_we_go: "As you practise", at_finish: "At the end" },
+    starting_check: { skip: "Skip" }, course: { outing: "Arrange an outing", none: "No course selected" },
+  };
+  for (const [key, value] of Object.entries(profile.interaction_preferences)) {
+    const label = Object.hasOwn(names, key) ? names[key] : key.replaceAll("_", " ");
+    const choices = Object.hasOwn(values, key) ? values[key] : null;
+    track.push([label, choices && Object.hasOwn(choices, value) ? choices[value] : value]);
+  }
+  for (const [heading, items] of [["Across languages", shared], ["For " + (languageName || "this language"), track]]) {
+    const list = node("dl");
+    for (const [label, value] of items) {
+      if (!value) continue;
+      list.append(node("dt", label), node("dd", value));
+    }
+    if (list.children.length) container.append(node("h4", heading), list);
+  }
+  container.append(node("p", "Tell Parlo “Focus on…” to set or change your practice priority.", "helper"));
+}
+
+function showVocabulary(words, date, sameTrack) {
+  const container = byId("words");
+  const expanded = new Set(sameTrack ? Array.from(container.querySelectorAll("details[open]"), el => el.dataset.key) : []);
+  const focused = sameTrack && container.contains(document.activeElement) && document.activeElement.closest("details")?.dataset.key;
+  container.replaceChildren();
+  if (!words.length) {
+    container.append(node("p", "No words or phrases recorded for this language yet. They appear here when Parlo saves them with a lesson attempt.", "empty"));
+    return;
+  }
+  container.append(node("p", "Open a term to see the lesson evidence. The count shows how many saved attempts included it.", "helper"));
+  let list = node("ul", null, "word-list");
+  container.append(list);
+  for (const [index, word] of words.entries()) {
+    if (index === 5) {
+      const more = node("details", null, "more-words");
+      more.dataset.key = "more";
+      more.open = expanded.has("more");
+      list = node("ul", null, "word-list");
+      more.append(node("summary", "More words and phrases (" + (words.length - index) + ")"), list);
+      container.append(more);
+    }
+    const detail = node("details");
+    detail.dataset.key = JSON.stringify([word.variety, word.term.toLowerCase()]);
+    detail.open = expanded.has(detail.dataset.key);
+    const summary = node("summary");
+    const term = node("strong", word.term);
+    term.lang = word.variety;
+    summary.append(term, " ");
+    if (word.meaning) summary.append(node("span", word.meaning, "word-meaning"), " ");
+    summary.append(node("span", word.count + (word.count === 1 ? " attempt" : " attempts"), "word-count"));
+    detail.append(summary, node("p", ["Last seen " + date(word.observed_at), bases[word.evidence_basis]].join(" · "), "meta"),
+      node("p", word.evidence));
+    if (word.teaching_support?.length) detail.append(node("p", "Help on this attempt · " + helpUsed(word.teaching_support), "support"));
+    const item = node("li");
+    item.append(detail);
+    list.append(item);
+  }
+  if (focused) {
+    for (const detail of container.querySelectorAll("details")) {
+      if (detail.dataset.key === focused) detail.querySelector("summary").focus({ preventScroll: true });
+    }
+  }
+}
+
 function render(history) {
   const { profile, sessions, recent_next_activity: nextActivity } = history;
   const track = picker.value || history.active_language || "";
@@ -212,7 +310,9 @@ function render(history) {
   }
   byId("counts").textContent = visits.length + (visits.length === 1 ? " lesson recorded" : " lessons recorded");
   showCourse(history.course, displayedTrack === track, goals.length > 0);
-  fillSummaries(history.abilities, day, displayedTrack === track);
+  fillSummaries(history.abilities, day, date, profile?.interaction_preferences.practice_focus, displayedTrack === track);
+  showVocabulary(history.vocabulary || [], date, displayedTrack === track);
+  showProfile(profile, name);
   showLessons(sessions, date, displayedTrack === track);
   displayedTrack = track;
   byId("content").hidden = false;

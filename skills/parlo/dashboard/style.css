@@ -88,8 +88,26 @@ details > summary { cursor: pointer; }
 .entry + .entry { margin-top: .9rem; }
 .entry p, .lesson-body > p { margin-top: .3rem; }
 #lessons > .empty { margin-block: .75rem; }
+.learning-record { margin-top: 2.25rem; border-top: 1px solid var(--line); padding-top: 1.4rem; }
+.record-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(1rem,3vw,2rem); margin-top: 1.1rem; }
+.record-grid > section { border: 1px solid var(--line); border-radius: .75rem; padding: clamp(1rem,2vw,1.5rem); background: var(--surface); align-self: start; }
+.record-grid > section > h3 { font-size: 1.15rem; }
+#words > p, #profile-data > p { margin-top: .45rem; }
+.word-list { padding: 0; margin-top: .6rem; list-style: none; }
+.word-list > li { border-top: 1px solid var(--line); }
+.word-list summary { padding: .55rem 0; font-size: .95rem; }
+.word-meaning { margin-left: .55rem; color: var(--muted); }
+.word-count { display: inline-block; margin-left: .65rem; font-size: .77rem; color: var(--muted); white-space: nowrap; }
+.word-list details > p { margin-bottom: .4rem; font-size: .86rem; }
+.more-words > summary { margin-top: .35rem; padding: .45rem 0; color: var(--green); font-size: .9rem; }
+.profile h4 { margin: .9rem 0 .4rem; font-size: .8rem; color: var(--green); font-weight: 650; }
+.profile dl { margin: 0; display: grid; grid-template-columns: minmax(5rem, .8fr) minmax(0, 1.3fr); gap: .35rem .7rem; font-size: .88rem; }
+.profile dt { color: var(--muted); }
+.profile dd { margin: 0; }
+#profile-data > .helper { margin-top: .9rem; }
+#requested-focus p { font-size: .95rem; }
 @media(max-width:720px) {
-  .overview { grid-template-columns: 1fr; }
+  .overview, .record-grid { grid-template-columns: 1fr; }
   .sidebar { gap: 1.1rem; }
   .bar-inner { gap: 1.1rem; }
   .heading { align-items: start; }

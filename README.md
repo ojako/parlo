@@ -46,6 +46,8 @@ For a spoken lesson, open your learner chat and select **Start voice chat** when
 
 Say **“Parlo, open my dashboard”** from a chat in your Parlo project. Parlo starts a local server and opens the progress view in the in-app browser when available. Leave it open beside your voice lesson. With as-you-go notes, new evidence appears after a checkpoint. With finish-only notes it appears when you save.
 
+The dashboard shows what you told Parlo about yourself, the words and phrases recorded in each language, and why the tutor suggests more practice. Open a vocabulary entry to see its lesson context. You can also say **“For Spanish, remember that I want to focus on asking follow-up questions”** to set a priority yourself. Older notes can still inform recommendations even when they contain no vocabulary tags.
+
 To start the same dashboard yourself, run this from your **project folder**.
 
 ```sh

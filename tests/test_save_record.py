@@ -78,6 +78,7 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(modified, path.stat().st_mtime_ns)
         self.assertEqual(self.history()["sessions"], [payload])
         self.assertEqual(self.history()["profile"], profile())
+        self.assertEqual(json.loads(self.command("progress"))["vocabulary"], [])
 
         payload["note"] = "Different note"
         self.command("session", data=payload, error="conflict")
@@ -366,6 +367,59 @@ class RecordsTest(unittest.TestCase):
         ability = json.loads(self.command("progress"))["abilities"][0]
         self.assertEqual(ability["latest"], latest)
         self.assertEqual(ability["latest_uncertain"]["session_id"], "unclear")
+
+    def test_corrected_vocabulary_is_scoped_and_counted_per_observed_attempt(self):
+        first = session()
+        first["observations"][0]["terms"] = [{"term": "el torno"}]
+        self.save(first)
+        replacement = session()
+        replacement.update(session_id="correction", observed_at="2026-12-05T15:00:00+01:00")
+        replacement["observations"][0].update(
+            terms=[{"term": "el andén", "meaning": " platform "}, {"term": "el tren"}],
+            supersedes={"session_id": first["session_id"], "observation_id": "q"},
+        )
+        second = session()
+        second.update(session_id="return", observed_at="2026-12-03T15:00:00+01:00")
+        second["observations"][0].update(
+            terms=[{"term": " EL ANDE\u0301N "}],
+            teaching_support=[], evidence="Asked at which platform the train stops.",
+        )
+        self.save(second)
+        self.save(replacement)
+        later = session()
+        later.update(session_id="other", observed_at="2026-12-06T15:00:00+01:00")
+        observation = later["observations"][0]
+        observation.update(terms=[{"term": "el andén"}], evidence_basis="self_report")
+        later["observations"].append(dict(observation, observation_id="unknown", evidence_basis="transcript",
+                                          evidence_quality="uncertain", result=None))
+        self.save(later)
+        platform, train = json.loads(self.command("progress"))["vocabulary"]
+        self.assertEqual((platform["count"], platform["session_id"], platform["meaning"]), (2, "return", "platform"))
+        self.assertEqual(platform["teaching_support"], [])
+        self.assertEqual(platform["evidence"], second["observations"][0]["evidence"])
+        self.assertEqual((train["count"], train["observed_at"], train["session_id"]),
+                         (1, first["observed_at"], first["session_id"]))
+        self.assertNotIn("meaning", train)
+        self.assertEqual(json.loads(self.command("progress", "--language", "fr"))["vocabulary"], [])
+
+        other_variety = session()
+        other_variety.update(session_id="variety", variety="es-CR", observed_at="2026-12-07T15:00:00-06:00")
+        other_variety["observations"][0].update(terms=[{"term": "el andén"}])
+        self.save(other_variety)
+        regional, platform, train = json.loads(self.command("progress"))["vocabulary"]
+        self.assertEqual((regional["variety"], regional["count"], platform["count"]), ("es-CR", 1, 2))
+
+    def test_terms_follow_the_record_contract(self):
+        record = session()
+        for terms, error in (
+            (None, "terms must be a list"), ([{"term": " "}], "term needs non-empty text"),
+            ([{"term": "hola", "meaning": 5}], "meaning needs non-empty text"),
+            ([{"term": "hola", "score": 1}], "unrecognised fields"),
+            ([{"term": "hola"}, {"term": " HOLA "}], "duplicate term"),
+        ):
+            with self.subTest(terms=terms):
+                record["observations"][0]["terms"] = terms
+                self.save(record, error=error)
 
     def test_published_record_examples_pass_lint(self):
         examples = (HELPER.parents[1] / "references" / "records.md").read_text(encoding="utf-8")

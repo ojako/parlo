@@ -13,7 +13,7 @@
   <header class="topbar">
     <div class="bar-inner">
       <div class="brand"><span class="mark" aria-hidden="true"></span>Parlo</div>
-      <nav aria-label="Dashboard"><a href="#course">Course path</a><a href="#history">Lesson notes</a></nav>
+      <nav aria-label="Dashboard"><a href="#course">Course path</a><a href="#learning-record">Learning record</a><a href="#history">Lesson notes</a></nav>
       <span class="status" role="status" id="status">Connecting</span>
     </div>
   </header>
@@ -40,12 +40,26 @@
             <p id="next"></p><p id="open-lesson" hidden></p>
           </section>
           <section id="evidence" class="evidence" aria-labelledby="skills-title">
-            <h2 id="skills-title">Skills in practice</h2>
+            <h2 id="skills-title">Practice priorities</h2>
+            <section id="requested-focus" hidden><h3>Your requested focus</h3><p></p></section>
             <section><h3>Strengths to revisit</h3><ul id="strengths"></ul></section>
-            <section><h3>Practice focus</h3><ul id="focus"></ul></section>
+            <section><h3>Parlo suggests practising</h3><ul id="focus"></ul></section>
           </section>
         </div>
       </div>
+      <section id="learning-record" class="learning-record" aria-labelledby="record-title">
+        <h2 id="record-title">Your learning record</h2>
+        <div class="record-grid">
+          <section class="vocabulary" aria-labelledby="vocab-title">
+            <h3 id="vocab-title">Words and phrases</h3>
+            <div id="words"></div>
+          </section>
+          <section class="profile" aria-labelledby="profile-title">
+            <h3 id="profile-title">What you told Parlo</h3>
+            <div id="profile-data"></div>
+          </section>
+        </div>
+      </section>
       <section id="history" class="journal" aria-labelledby="history-title">
         <div class="journal-heading"><h2 id="history-title">Lesson notes</h2><p id="counts"></p></div>
         <div id="lessons"></div>

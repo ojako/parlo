@@ -10,6 +10,8 @@ Run `lint` from the project. It reads every supported profile and session format
 
 Use `progress` for a compact, read-only summary of the active language, or `progress --language fr` to preview French. The tutor and dashboard use the same calculation. For each variety, task and ability it returns the latest interpretable observation and any more recent uncertain observation. Corrections take the place of their source at the original time. Self-reports remain in the lesson history. The suggested next activity comes from the latest learning visit. The `course` view uses this language’s current variety and corrected evidence to describe progress along the shared outing path. Course selection is stored in the language’s `interaction_preferences.course`. Milestone statuses are calculated on read, so a correction also updates the timeline. Use full `history` to inspect individual sessions, read checkpoint revisions or compare attempts across dates.
 
+The `vocabulary` view groups explicitly recorded terms from interpretable observed attempts within each variety, using the same corrected history. Each term carries its latest lesson context and the number of tagged attempts. Optional meanings are short coaching-language glosses. Historical sessions can omit terms.
+
 The profile and Markdown sessions are the source of truth. The dashboard caches its response in memory and checks local file metadata for changes. A learner can back up, inspect or move their folder without synchronising another data store.
 
 ## Profile
@@ -35,7 +37,7 @@ To remember a first choice, send a profile like this to `profile --expected new`
 
 The preferred name is optional and shared across languages. Omit it when skipped. A patch such as `{"display_name":"Luz"}` changes it and `{"display_name":null}` removes it. Keep the internal learner ID stable.
 
-The optional shared `interests` list contains short topics the learner wants remembered. Send the complete revised list when adding or removing a topic, or `{"interests":[]}` to clear it. Keep the learner’s purpose in the target’s `goals`. Persistent feedback about how to teach belongs in that target’s `interaction_preferences`, for example `{"interaction_preferences":{"hints":"wait for my first try"}}`. A patch value of null removes that individual preference.
+The optional shared `interests` list contains short topics the learner wants remembered. Send the complete revised list when adding or removing a topic, or `{"interests":[]}` to clear it. Keep the learner’s purpose in the target’s `goals`. Persistent feedback about how to teach belongs in that target’s `interaction_preferences`, for example `{"interaction_preferences":{"hints":"wait for my first try"}}`. Use `practice_focus` for the learner’s explicitly requested ongoing priority in this language. Keep an evidence-driven suggestion in the observation’s `next_action` and `review_on`. A patch value of null removes that individual preference.
 
 Send subsequent choices to `profile --expected <profile_revision>` with only the changed fields. For example:
 
@@ -76,7 +78,8 @@ Illustrative input for a learner who explicitly ended a lesson after one support
       "context": "changed_instance",
       "evidence_basis": "transcript",
       "evidence_quality": "interpretable",
-      "evidence": "Asked about Saturday departures after the clerk supplied the opening word.",
+      "evidence": "Used los sábados to ask about Saturday departures after an opening cue.",
+      "terms": [{"term": "los sábados", "meaning": "on Saturdays"}],
       "next_action": "Try asking about a different day before hearing a cue.",
       "review_on": null
     }],
@@ -111,6 +114,7 @@ For finish-only practice, send the complete record once using the existing sessi
 | `evidence_basis` | `live_audio`, `transcript`, `typed_answer`, `multimodal` or `self_report`. Use multimodal for comprehension with visible reply captions. Identify in the evidence what was available to the learner and to the assessor. Self-report is always practice. |
 | `evidence_quality` | `interpretable` needs a result. `uncertain` requires null and a reason in the evidence. |
 | `evidence` | One concrete observed action or learner report, including important conditions. Use a short paraphrase. |
+| `terms` (optional) | List of objects with a nonempty `term` and optional nonempty `meaning`. Include words or phrases directly practised in this attempt. Put the learner’s actual action and any supplied wording in the evidence. Omit tags when the wording is unclear. |
 | `next_action`, `review_on` | A concrete exercise for this ability and a date in YYYY-MM-DD or null for the next suitable session. |
 | `next_activity`, `learner_note` | One actionable continuation for the lesson. Preserve a learner correction or preference in their own terms, or use null. |
 

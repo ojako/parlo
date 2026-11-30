@@ -9,6 +9,7 @@ import re
 import stat
 import sys
 import tempfile
+import unicodedata
 from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
@@ -141,8 +142,27 @@ def validate_profile(profile):
         one_of(prefs["lesson_notes"], "interaction_preferences.lesson_notes", "as_we_go at_finish")
 
 
+def term_key(term):
+    return unicodedata.normalize("NFC", term.strip()).casefold()
+
+
+def validate_terms(terms):
+    require(isinstance(terms, list), "terms must be a list")
+    seen = set()
+    for item in terms:
+        fields(item, "term", "meaning")
+        nonempty(item["term"], "term")
+        if "meaning" in item:
+            nonempty(item["meaning"], "meaning")
+        key = term_key(item["term"])
+        require(key not in seen, f"duplicate term in observation: {item['term']}")
+        seen.add(key)
+
+
 def validate_observation(obs):
-    fields(obs, OBSERVATION, "supersedes prior_session_id")
+    fields(obs, OBSERVATION, "supersedes prior_session_id terms")
+    if "terms" in obs:
+        validate_terms(obs["terms"])
     for key in ("observation_id", "task_id", "variant_id", "ability_id"):
         identifier(obs[key], key)
     for key in ("task_version", "evidence", "next_action"):
@@ -500,6 +520,28 @@ def learner_history(root, language):
     }
 
 
+def vocabulary_summary(events):
+    """Count explicitly tagged attempts and retain evidence from the latest one."""
+    vocabulary = {}
+    for event in reversed(events):
+        obs = event["observation"]
+        if obs["evidence_quality"] != "interpretable" or obs["evidence_basis"] == "self_report":
+            continue
+        for item in obs.get("terms", []):
+            key = (event["variety"], term_key(item["term"]))
+            if key not in vocabulary:
+                vocabulary[key] = {
+                    **pick(event, "session_id observed_at variety"),
+                    **pick(obs, "evidence evidence_basis teaching_support result"),
+                    "term": item["term"].strip(), "count": 0,
+                }
+            entry = vocabulary[key]
+            if "meaning" not in entry and "meaning" in item:
+                entry["meaning"] = item["meaning"].strip()
+            entry["count"] += 1
+    return list(vocabulary.values())
+
+
 def progress_summary(history):
     """Project corrected evidence onto its original visit for the tutor and UI."""
     slots = {}
@@ -542,7 +584,7 @@ def progress_summary(history):
     summary = {
         "active_language": history["active_language"], "saved_languages": history["saved_languages"],
         "profile": history["profile"], "abilities": list(abilities.values()),
-        "recent_next_activity": recent_next_activity,
+        "recent_next_activity": recent_next_activity, "vocabulary": vocabulary_summary(events),
     }
     summary["course"] = course_view(history, summary)
     return summary
