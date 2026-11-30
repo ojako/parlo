@@ -104,7 +104,7 @@ For finish-only practice, send the complete record once using the existing sessi
 
 | Field | Contract |
 | --- | --- |
-| IDs | Lowercase ASCII letters, digits, underscores and hyphens, initial letter or digit, up to 80 characters. Observation IDs are unique within a session. Reuse the [outing path](path.md) or matching worked example’s task and ability IDs when observing the same skill. For a new task, choose descriptive IDs and start at task version `1`. Reuse them on a comparable return and change the variant ID for a new situation. |
+| IDs | Lowercase ASCII letters, digits, underscores and hyphens, initial letter or digit, up to 80 characters. Observation IDs are unique within a session. The [shared tasks](tasks.md) and [outing path](path.md) give the IDs for their outcomes. Reuse the earlier task and ability IDs on a comparable return. Give a new situation its own variant ID. Start a new task at version `1`. |
 | `session_status` | `in_progress` for a checkpoint, `completed` or `ended_early` for a closed session. An early finish can have zero observations. Keep the real next activity and any learner comment. |
 | `attempt` | `practice`, `immediate_probe` or `delayed_probe`. For a delayed probe include `prior_session_id` pointing to a relevant saved session on an earlier local day. The two actual timestamps preserve the elapsed interval. |
 | `result` | `achieved`, `partly_achieved`, `not_yet_achieved` or JSON null. |

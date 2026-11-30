@@ -2,17 +2,19 @@
 
 Choose a language and a conversation you want to have. Order breakfast in Japanese, ask about a train in Italian or arrange coffee with a friend in French. Parlo plays the other person, responds to what you actually say and remembers a useful next step for each language.
 
-Parlo uses one teaching approach and a shared course structure across languages. Codex creates the dialogue for your goal, variety and setting. French and Spanish have additional worked examples. Text lessons are open to any language Codex can use for the exchange. For voice, try a turn in your chosen language. If speech is repeatedly misheard or the spoken reply is hard to follow, you can continue the same scene in writing.
+Parlo builds each conversation around something you want to accomplish. The same task can work across languages. When ordering breakfast, for instance, success means the server knows what to bring you. Codex adapts the food, wording and level of formality to the setting. Text lessons are open to any language Codex can use for the exchange. For voice, try a turn in your chosen language. If speech is repeatedly misheard or the spoken reply is hard to follow, you can continue the same scene in writing.
 
 Use text or your desktop session's available voice mode. The lesson uses your existing Codex model and voice access. The local helper needs Python 3.9+ with system time-zone data. There are no API keys, extra speech services or runtime packages to install. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Desktop voice](https://learn.chatgpt.com/docs/features/voice)
 
 ## Start a lesson
 
-1. Install the skill from this checkout. This copies the tutor and its cards into your user skills folder. To update an unmodified installation, run the same command again.
+1. Install the skill from this checkout, or run the same command to update an unmodified installation.
 
    ```sh
-   python3 -c 'from pathlib import Path; from shutil import copytree, ignore_patterns; copytree("skills/parlo", Path.home() / ".agents/skills/parlo", dirs_exist_ok=True, ignore=ignore_patterns(".DS_Store", "__pycache__"))'
+   python3 scripts/install.py
    ```
+
+   The installer copies the skill to `~/.agents/skills/parlo`. On upgrade from the original French or Spanish bundle, it moves the old `lessons/` folder, including any custom lessons inside it, to `~/.agents/parlo-backups/` and prints the exact location.
 
 2. Open a fresh Codex chat and select **$parlo**. Parlo introduces itself and offers setup or a return to your saved lessons. It can help you choose a local learner folder. You can create an empty folder such as `~/Parlo lessons` and open it as your Codex project, use an existing learner folder, or practise without saving.
 3. Tell Parlo which language you want to practise, which language you prefer for explanations, and something you want to do. You can give a preferred name or skip it. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.
@@ -88,4 +90,4 @@ python3 -m unittest discover -s tests -v
 
 The tests use disposable folders and invoke the learner-facing record commands. Use semantic commit subjects and explain the learner impact and verification in the body.
 
-[Teaching protocol](skills/parlo/references/teaching.md) · [French card](skills/parlo/lessons/fr/arrange_plan.md) · [Spanish cards](skills/parlo/lessons/es) · [Provenance](skills/parlo/NOTICE.md) · [MIT licence](LICENSE) · [Original prototype design](prop.md)
+[Teaching protocol](skills/parlo/references/teaching.md) · [Shared conversation tasks](skills/parlo/references/tasks.md) · [Provenance](skills/parlo/NOTICE.md) · [MIT licence](LICENSE) · [Original prototype design](prop.md)

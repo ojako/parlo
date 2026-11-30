@@ -58,11 +58,9 @@ When a learner asks for an ongoing focus, such as “help me practise making cou
 
 ## Choose a task
 
-Follow [the shared teaching protocol](references/teaching.md) to build a scene from the learner’s goal in their chosen language. Use a volunteered interest for the setting. For the outing course, use the [shared milestones and ability IDs](references/path.md).
+Build the scene from the learner’s goal using the [teaching protocol](references/teaching.md). Choose [shared task criteria](references/tasks.md) when they fit, or define what a successful exchange would let the learner do for their own goal. Create the dialogue in their chosen language, variety and register. For the outing course, follow the [shared milestones](references/path.md).
 
 When they react to a lesson, [adapt the next turn](references/teaching.md#adapt-to-the-learners-response). Use the next comparable attempt to check whether the change helped. When saving the lesson, carry a useful adjustment or an open question into its next activity. Keep the friend's or clerk's private facts to yourself until the conversation calls for them.
-
-Worked examples are available for [making plans in French](lessons/fr/arrange_plan.md) and in Spanish for [making plans](lessons/es/arrange_plan.md), [clarifying](lessons/es/repair_understanding.md), [ordering](lessons/es/request_something.md), [asking for details](lessons/es/obtain_details.md), [timetable changes](lessons/es/check_exception.md) and [daily routines](lessons/es/describe_routine.md). Use one when it fits. A learner can begin any of these tasks, or bring their own, in another language on the same terms.
 
 ## Close
 

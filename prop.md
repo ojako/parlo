@@ -1,3 +1,5 @@
+This proposal describes the original Spanish prototype. The [current tutor](README.md) uses [shared tasks](skills/parlo/references/tasks.md) across languages.
+
 **Scope (updated 30 November 2026).** Parlo is a small personal project for one developer. Jak will try it in daily use and can ask friends about Spanish wording when useful. The code and lesson materials can be shared in a public repository. Learner records stay in a separate personal folder.
 
 **Build target:** an experimental Spanish voice tutor with a small, research-informed teaching programme and learner-owned progress records.

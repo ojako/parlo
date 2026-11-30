@@ -13,8 +13,8 @@ Use this path when it fits the learner's goal. Enter at any milestone, skip fami
 
 Use the same milestone criteria and record IDs across languages. Play the friend or receptionist in the learner’s chosen variety, using a setting, register and way of giving times that fit those speakers.
 
-- For an invitation use `arrange_plan`. Record `propose_time` when the friend can put the suggested time in their calendar, and `agree_new_time` when they settle on an alternative. The [French meetup](../lessons/fr/arrange_plan.md) and [Spanish meetup](../lessons/es/arrange_plan.md) give worked examples.
-- For a venue enquiry use `obtain_details`. Record `ask_for_detail` when the learner asks for the information they need, and `identify_detail` when they use or identify the value in the reply. For changing opening hours, `check_exception` with `formulate_exception_question` and `identify_exception_time` is another route. Earlier venue enquiries saved as `explore_venue` count too. If continuing one, reuse its task ID for comparable checks.
+- For the invitation and the change of plan, use the [shared task criteria](tasks.md) for `arrange_plan`. Observe `propose_time` and `agree_new_time` separately.
+- For a venue enquiry use `obtain_details`, or `check_exception` if the learner needs to check a change to the usual hours. Earlier venue enquiries saved as `explore_venue` count too. If continuing one, reuse its task ID for comparable checks.
 - In a combined scene use `arrange_outing` / `coordinate_outing` when the learner uses the venue constraint to settle a plan with the friend. Separate component lessons can prepare the learner for this milestone. The combined scene supplies its own evidence.
 
 ## When the learner asks for their plan
