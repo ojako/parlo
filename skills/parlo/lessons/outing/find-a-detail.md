@@ -12,6 +12,6 @@
 
 **When they want help.** Remind them that they need a time. If they need words, give the target-language opening for a *when* question, then wait. If still stuck, model a question about when a shop closes and invite them to ask about the pool.
 
-**What to keep.** Task `obtain_details` v1. Record `ask_for_detail` for an understandable enquiry and `identify_detail` when they state or unambiguously use the answer. A thank-you alone leaves comprehension open. Record help separately for each ability.
+**What to keep.** Task `obtain_details` v1. Record `ask_for_detail` for an understandable enquiry and `identify_detail` when they state or unambiguously use the answer. A thank-you alone leaves comprehension open. Record help separately for each ability. Record this first scene as `practice` on a `practised_instance`. Record the next-visit scene, played without a model, as an `immediate_probe` (or `delayed_probe` on a later day) on a `changed_instance` under its own variant ID. The course marks the stop demonstrated only after an unaided success in a second situation.
 
 **Another visit** (`evening_swim`). They want a swim after work and need to tell their friend when the pool closes on Thursday. Privately, doors close at 20:30. Start at reception and let them find out whether an evening visit works.

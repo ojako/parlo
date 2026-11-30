@@ -12,6 +12,6 @@
 
 **When they ask for help.** In the coaching language, invite them to choose between waiting and suggesting a time of their own. If they need words, give a short opener meaning “Could we meet at …?” in their target language. Pause so they can finish it. If they ask for a whole example, model a counteroffer with a different time and return the turn.
 
-**Evidence.** Use `arrange_plan` v1, ability `agree_new_time`. A workable new agreement meets the criterion. A cancellation can be a successful refusal while leaving that agreement unobserved. Note whether they accepted a time you offered or supplied their own, and what hint they used.
+**Evidence.** Use `arrange_plan` v1, ability `agree_new_time`. A workable new agreement meets the criterion. A cancellation can be a successful refusal while leaving that agreement unobserved. Note whether they accepted a time you offered or supplied their own, and what hint they used. Record this first scene as `practice` on a `practised_instance`. Record the next-visit scene, played without a model, as an `immediate_probe` (or `delayed_probe` on a later day) on a `changed_instance` under its own variant ID. The course marks the stop demonstrated only after an unaided success in a second situation.
 
 **Next visit** (`early_train`). The original plan is Sunday at noon, but your train leaves early. You can meet between 10 and 11:30. Ask to meet earlier and let the learner choose a time before offering wording.

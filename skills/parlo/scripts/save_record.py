@@ -339,7 +339,6 @@ def earlier_target(by_id, session, obs, source_id, where):
             f"{where}: reference requires an earlier saved session")
     require(earlier["session_status"] != "in_progress", f"{where}: finish the referenced session first")
     require(earlier["language"] == session["language"], f"{where}: reference crosses languages")
-    require(earlier["variety"] == session["variety"], f"{where}: reference crosses varieties")
     candidates = [old for old in earlier["observations"]
                   if old["task_id"] == obs["task_id"] and old["ability_id"] == obs["ability_id"]]
     return earlier, candidates
@@ -569,23 +568,34 @@ def progress_summary(history):
             slots[key] = index
 
     abilities = {}
+    variants = {}
     for event in events:
         obs = event["observation"]
         if obs["evidence_basis"] == "self_report":
             continue
-        key = (event["variety"], obs["task_id"], obs["ability_id"])
+        # Keyed by language (history is already filtered): a later change of variety keeps the evidence.
+        key = (obs["task_id"], obs["ability_id"])
         ability = abilities.setdefault(key, {
-            "variety": event["variety"], "task_id": obs["task_id"], "ability_id": obs["ability_id"],
-            "latest": None, "latest_uncertain": None,
+            "task_id": obs["task_id"], "ability_id": obs["ability_id"],
+            "latest": None, "latest_uncertain": None, "fresh_variant": False,
         })
+        seen = variants.setdefault(key, set())
         if obs["evidence_quality"] == "interpretable":
             ability["latest"] = event
             ability["latest_uncertain"] = None
+            # The helper, not the tutor's label, decides whether this situation was new to the learner.
+            ability["fresh_variant"] = bool(seen - {obs["variant_id"]})
         else:
             ability["latest_uncertain"] = event
+        seen.add(obs["variant_id"])
+    open_session = next((
+        {"session_id": entry["record"]["session_id"], "revision": entry["revision"]}
+        for entry in history["sessions"] if "revision" in entry
+    ), None)
     summary = {
         "active_language": history["active_language"], "saved_languages": history["saved_languages"],
-        "profile": history["profile"], "abilities": list(abilities.values()),
+        "profile": history["profile"], "profile_revision": history["profile_revision"],
+        "open_session": open_session, "abilities": list(abilities.values()),
         "recent_next_activity": recent_next_activity, "vocabulary": vocabulary_summary(events),
     }
     summary["course"] = course_view(history, summary)
@@ -633,7 +643,9 @@ def main():
                 path = save_profile(root, payload, args.expected)
             else:
                 path = save_session(root, payload, args.expected, checkpoint=args.command == "checkpoint")
-        print(f"Confirmed {path}")
+            print(f"Confirmed {path}")
+            if args.command != "session":  # The next write needs this; a closed session takes no more.
+                print(f"Revision {hashlib.sha256(path.read_bytes()).hexdigest()}")
     except (OSError, ValueError, RecursionError) as exc:
         parser.exit(1, f"Parlo could not confirm {args.command} in {root}: {exc}\n")
 

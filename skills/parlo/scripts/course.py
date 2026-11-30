@@ -1,4 +1,5 @@
 """Shared outing milestones, projected from the selected language's corrected evidence."""
+# A milestone is demonstrated by an unaided probe in a situation that differs from an earlier attempt.
 
 OUTING = (
     ("suggest-a-time", "Say when you can go", "Suggest a time that works for you.",
@@ -40,7 +41,8 @@ def milestone_result(routes, abilities):
         rows = [abilities[(task, skill)] for skill in required if (task, skill) in abilities]
         sampled.extend(rows)
         checks = [row["latest"]["observation"] for row in rows if row["latest"]]
-        if len(checks) == len(required) and all(successful_check(obs) for obs in checks):
+        fresh = all(row["fresh_variant"] for row in rows)
+        if len(checks) == len(required) and fresh and all(successful_check(obs) for obs in checks):
             modes = {BASIS[obs["evidence_basis"]] for obs in checks}
             detail = "Shown in " + (modes.pop() if len(modes) == 1 else "more than one format") + "."
             if any(row["latest_uncertain"] for row in rows):
@@ -58,11 +60,7 @@ def milestone_result(routes, abilities):
 
 def course_view(history, summary):
     profile = history["profile"] or {}
-    variety = profile.get("variety")
-    abilities = {
-        (row["task_id"], row["ability_id"]): row for row in summary["abilities"]
-        if row["variety"] == variety
-    }
+    abilities = {(row["task_id"], row["ability_id"]): row for row in summary["abilities"]}
     selected = profile.get("interaction_preferences", {}).get("course")
     mode = "preview"
     if selected == "outing":

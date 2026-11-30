@@ -12,6 +12,6 @@
 
 **When they want help.** First remind them they can simply name a time. If they need wording, model a short suggestion in the target language using 08:00 as an example. Give the turn back for their own time.
 
-**What to keep.** Task `arrange_plan` v1, ability `propose_time`. Capture the time they communicated and any cue or model used. Agreement with a time you supplied shows acceptance; a proposal comes from the learner.
+**What to keep.** Task `arrange_plan` v1, ability `propose_time`. Capture the time they communicated and any cue or model used. Agreement with a time you supplied shows acceptance; a proposal comes from the learner. Record this first scene as `practice` on a `practised_instance`. Record the next-visit scene, played without a model, as an `immediate_probe` (or `delayed_probe` on a later day) on a `changed_instance` under its own variant ID. The course marks the stop demonstrated only after an unaided success in a second situation.
 
 **Another visit** (`after_rehearsal`). This time they finish rehearsal at 18:10 on Tuesday and want to meet nearby. Their friend is free until 19:30. Let them propose a time before offering a hint.

@@ -93,20 +93,24 @@ class RecordsTest(unittest.TestCase):
     def test_checkpoint_recovers_appends_and_finishes_once(self):
         draft = dict(session(), session_status="in_progress")
         payload = {"record": draft, "note": "First attempt"}
-        self.command("checkpoint", data=payload)
+        printed = self.command("checkpoint", data=payload).split()[-1]
         first = self.history()["sessions"][0]
         revision = first["revision"]
+        self.assertEqual(printed, revision)  # A follow-up write needs no history read.
+        self.assertEqual(json.loads(self.command("progress"))["open_session"],
+                         {"session_id": "trip-1", "revision": revision})
         self.assertEqual(first["record"], draft)
         self.command("checkpoint", data=payload)  # Retry after an interrupted confirmation.
         self.command("checkpoint", data={"record": dict(draft, session_id="parallel")}, error="resume")
         self.command("checkpoint", "--expected", revision,
                      data={"record": dict(draft, language="fr")}, error="keep the in-progress")
         changed = dict(draft, next_activity="Check the Saturday return service.")
-        self.command("checkpoint", "--expected", revision, data={"record": changed})
+        next_revision = self.command("checkpoint", "--expected", revision, data={"record": changed}).split()[-1]
         self.command("session", "--expected", revision, data={"record": session()}, error="reread history")
         self.command("discard", "trip-1", "--expected", revision, error="reread history")
 
         revision = self.history()["sessions"][0]["revision"]
+        self.assertEqual(next_revision, revision)
         second_attempt = dict(draft["observations"][0], observation_id="second", teaching_support=[],
                               evidence="Asked about the return train without the cue.")
         self.command("checkpoint", "--expected", revision,
@@ -181,6 +185,7 @@ class RecordsTest(unittest.TestCase):
 
     def test_profile_patch_and_stale_revision(self):
         before = self.history()["profile_revision"]
+        self.assertEqual(json.loads(self.command("progress"))["profile_revision"], before)
         path = self.root / "profile.json"
         edited = dict(profile(), explanation_language="Português")
         path.write_text(json.dumps(edited), encoding="utf-8")
@@ -188,7 +193,8 @@ class RecordsTest(unittest.TestCase):
         self.command("profile", "--expected", before, data=patch, error="profile changed")
         self.assertEqual(json.loads(path.read_text()), edited)
         fresh = self.history()["profile_revision"]
-        self.command("profile", "--expected", fresh, data=patch)
+        printed = self.command("profile", "--expected", fresh, data=patch).split()[-1]
+        self.assertEqual(printed, self.history()["profile_revision"])
         edited["interaction_preferences"]["pace"] = "normal"
         self.assertEqual(self.history()["profile"], edited)
 

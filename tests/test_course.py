@@ -1,4 +1,4 @@
-"""The outing timeline uses the tutor's corrected, per-variety evidence."""
+"""The outing timeline uses the tutor's corrected, per-language evidence."""
 
 import importlib
 import sys
@@ -18,9 +18,15 @@ def observation(task, skill, **changes):
     }
 
 
+def first_try(note):
+    """An earlier practice visit in another situation, so the note's probes meet a fresh variant."""
+    attempts = [dict(obs, variant_id="first_try", attempt="practice") for obs in note["observations"]]
+    return dict(note, session_id="first-try", observed_at="2026-11-20T15:00:00+01:00", observations=attempts)
+
+
 def view(learner, *notes):
     language = learner["language"] if learner else None
-    history = {"profile": learner, "sessions": [{"record": note} for note in notes],
+    history = {"profile": learner, "profile_revision": None, "sessions": [{"record": note} for note in notes],
                "active_language": language, "saved_languages": [language] if language else []}
     return records.progress_summary(history)["course"]
 
@@ -41,21 +47,24 @@ class CourseTest(unittest.TestCase):
             observation("arrange_plan", "agree_new_time", teaching_support=["model"]),
             observation("obtain_details", "ask_for_detail"),
         ])
-        path = view(profile(), note)
+        self.assertEqual(view(profile(), note)["milestones"][0]["status"], "practised")  # No earlier variant.
+        repeat = dict(note, session_id="repeat", observed_at="2026-11-20T15:00:00+01:00")
+        self.assertEqual(view(profile(), repeat, note)["milestones"][0]["status"], "practised")  # Same variant.
+        path = view(profile(), first_try(note), note)
         self.assertEqual(path["mode"], "suggested")
         self.assertEqual([step["status"] for step in path["milestones"]],
                          ["demonstrated", "practised", "practised", "upcoming"])
         self.assertIn("written", path["milestones"][0]["detail"])
         self.assertIsNone(view(dict(profile(), interaction_preferences={"course": "none"}), note)["next_index"])
         note["observations"].append(observation("obtain_details", "identify_detail"))
-        next_course = view(profile(), note)
+        next_course = view(profile(), first_try(note), note)
         self.assertEqual(next_course["next_index"], 2)
         self.assertEqual(next_course["milestones"][next_course["next_index"]]["lesson_path"],
                          "lessons/outing/change-the-plan.md")
         note["observations"][1]["teaching_support"] = []
-        self.assertEqual(view(profile(), note)["next_index"], 3)
+        self.assertEqual(view(profile(), first_try(note), note)["next_index"], 3)
         note["observations"].append(observation("arrange_outing", "coordinate_outing"))
-        self.assertIsNone(view(profile(), note)["next_index"])
+        self.assertIsNone(view(profile(), first_try(note), note)["next_index"])
 
     def test_french_venue_uses_its_own_evidence_and_corrections(self):
         learner = dict(profile(), language="fr", variety="fr-FR", interaction_preferences={"course": "outing"})
@@ -66,9 +75,10 @@ class CourseTest(unittest.TestCase):
             "explore_venue", "identify_detail", result=None, evidence_quality="uncertain",
             supersedes={"session_id": note["session_id"], "observation_id": "identify_detail"},
         )])
-        self.assertEqual(view(learner, note)["milestones"][1]["status"], "demonstrated")
-        self.assertEqual(view(learner, note, correction)["milestones"][1]["status"], "practised")
-        self.assertEqual(view(learner, session())["milestones"][1]["status"], "upcoming")
+        self.assertEqual(view(learner, first_try(note), note)["milestones"][1]["status"], "demonstrated")
+        self.assertEqual(view(learner, first_try(note), note, correction)["milestones"][1]["status"], "practised")
+        regional = dict(learner, variety="fr-CA")  # Choosing a region later keeps the evidence.
+        self.assertEqual(view(regional, first_try(note), note)["milestones"][1]["status"], "demonstrated")
 
     def test_all_milestones_accept_shared_criteria_and_resolve_to_authored_lessons(self):
         learner = dict(profile(), language="ja", variety="ja", interaction_preferences={"course": "outing"})
@@ -77,7 +87,7 @@ class CourseTest(unittest.TestCase):
             observation("obtain_details", "ask_for_detail"), observation("obtain_details", "identify_detail"),
             observation("arrange_plan", "agree_new_time"), observation("arrange_outing", "coordinate_outing"),
         ])
-        path = view(learner, note)
+        path = view(learner, first_try(note), note)
         self.assertEqual([step["status"] for step in path["milestones"]], ["demonstrated"] * 4)
         self.assertIsNone(path["next_index"])
         plans = [HELPER.parents[1] / step["lesson_path"] for step in path["milestones"]]
