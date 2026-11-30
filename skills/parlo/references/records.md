@@ -51,7 +51,7 @@ On disk, version 2 of `profile.json` stores `active_language` and a `languages` 
 
 ## Session
 
-Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.5.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
+Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.6.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
 
 Illustrative input for a learner who explicitly ended a lesson after one supported question:
 
@@ -63,7 +63,7 @@ Illustrative input for a learner who explicitly ended a lesson after one support
     "observed_at": "2026-11-29T17:10:00+01:00",
     "language": "es",
     "variety": "es-ES",
-    "tutor_version": "0.5.0",
+    "tutor_version": "0.6.0",
     "session_status": "ended_early",
     "observations": [{
       "observation_id": "o1",

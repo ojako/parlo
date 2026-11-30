@@ -1,16 +1,17 @@
 """Shared outing milestones, projected from the selected language's corrected evidence."""
 
 OUTING = (
-    ("Say when you can go", "Suggest a time that works for you."),
-    ("Find out one thing you need", "Ask about a time or price and use the answer."),
-    ("Handle a change", "Agree on another plan when your friend’s schedule changes."),
-    ("Put it together", "Find out a venue detail and use it to settle a plan with your friend."),
-)
-
-VENUE = (
-    ("obtain_details", ("ask_for_detail", "identify_detail")),
-    ("check_exception", ("formulate_exception_question", "identify_exception_time")),
-    ("explore_venue", ("ask_for_detail", "identify_detail")),  # Earlier venue lessons.
+    ("suggest-a-time", "Say when you can go", "Suggest a time that works for you.",
+     {"arrange_plan": ("propose_time",)}),
+    ("find-a-detail", "Find out one thing you need", "Ask about a time or price and use the answer.", {
+        "obtain_details": ("ask_for_detail", "identify_detail"),
+        "check_exception": ("formulate_exception_question", "identify_exception_time"),
+        "explore_venue": ("ask_for_detail", "identify_detail"),  # Earlier venue lessons.
+    }),
+    ("change-the-plan", "Handle a change", "Agree on another plan when your friend’s schedule changes.",
+     {"arrange_plan": ("agree_new_time",)}),
+    ("put-it-together", "Put it together", "Find out a venue detail and use it to settle a plan with your friend.",
+     {"arrange_outing": ("coordinate_outing",)}),
 )
 
 BASIS = {
@@ -35,7 +36,7 @@ def successful_check(obs):
 def milestone_result(routes, abilities):
     """A route is one task and the abilities that jointly show its outcome."""
     sampled = []
-    for task, required in routes:
+    for task, required in routes.items():
         rows = [abilities[(task, skill)] for skill in required if (task, skill) in abilities]
         sampled.extend(rows)
         checks = [row["latest"]["observation"] for row in rows if row["latest"]]
@@ -69,16 +70,13 @@ def course_view(history, summary):
     elif selected is None and any(task == "arrange_plan" for task, _ in abilities):
         mode = "suggested"
 
-    routes = (
-        (("arrange_plan", ("propose_time",)),),
-        VENUE,
-        (("arrange_plan", ("agree_new_time",)),),
-        (("arrange_outing", ("coordinate_outing",)),),
-    )
     milestones = []
-    for (title, description), alternatives in zip(OUTING, routes):
+    for lesson, title, description, alternatives in OUTING:
         status, detail = milestone_result(alternatives, abilities)
-        milestones.append({"title": title, "description": description, "status": status, "detail": detail})
+        milestones.append({
+            "title": title, "description": description, "status": status, "detail": detail,
+            "lesson_path": f"lessons/outing/{lesson}.md",
+        })
 
     next_index = None
     if mode != "preview":

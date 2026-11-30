@@ -35,7 +35,7 @@ Use the language they addressed you in. Ask one small decision at a time and reu
 
 ## Find a starting point
 
-Build up to three tiny scenes around their goal, usually a few minutes altogether. Tell the learner they can ask for a hint, say “pass”, or finish whenever they like. Give one turn at a time in their chosen language.
+Sample up to three tiny scenes around their goal, usually a few minutes altogether. For an outing, take an opening and a fresh variation from the matching [lesson plan](path.md). Tell the learner they can ask for a hint, say “pass”, or finish whenever they like. Give one turn at a time in their chosen language.
 
 1. Give them a real choice. At a lunch counter, the server can ask what they would like. Let them order something they would actually eat.
 2. Change a fact that affects that choice. On another visit the kitchen has run out of their usual dish. Let them ask what else is available, choose something else or decide to leave.

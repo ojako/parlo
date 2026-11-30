@@ -13,6 +13,9 @@ class InstallTest(unittest.TestCase):
             source = root / "new-skill"
             source.mkdir()
             (source / "SKILL.md").write_text("Shared tasks")
+            plan = Path("lessons/outing/change-the-plan.md")
+            (source / plan).parent.mkdir(parents=True)
+            (source / plan).write_text("Find another time")
             target = root / ".agents/skills/parlo"
             lessons = target / "lessons"
             (lessons / "es").mkdir(parents=True)
@@ -22,12 +25,31 @@ class InstallTest(unittest.TestCase):
 
             with patch("builtins.print") as messages:
                 install(source, target)
+                self.assertEqual((target / plan).read_text(), "Find another time")
                 install(source, target)
 
-            self.assertFalse(lessons.exists())
+            self.assertFalse((lessons / "es").exists())
+            self.assertEqual((target / plan).read_text(), "Find another time")
             archive, = (root / ".agents/parlo-backups").iterdir()
+            self.assertFalse((archive / plan).exists())
             self.assertEqual((archive / "lessons/es/request_something.md").read_text(), "My edited lesson")
             self.assertEqual((archive / "lessons/custom.md").read_text(), "My own task")
             self.assertEqual((target / "profile.json").read_text(), "learner data")
             self.assertEqual((target / "SKILL.md").read_text(), "Shared tasks")
             messages.assert_any_call(f"Previous lessons, including local edits, moved to {archive / 'lessons'}")
+
+    def test_install_leaves_a_linked_lesson_folder_alone(self):
+        with tempfile.TemporaryDirectory() as workspace:
+            root = Path(workspace)
+            source = root / "source"
+            (source / "lessons").mkdir(parents=True)
+            (source / "lessons/shared.md").write_text("New lesson")
+            external = root / "elsewhere"
+            external.mkdir()
+            target = root / "target"
+            target.mkdir()
+            (target / "lessons").symlink_to(external, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "linked lesson path"):
+                install(source, target)
+            self.assertTrue((target / "lessons").is_symlink())
+            self.assertEqual(list(external.iterdir()), [])

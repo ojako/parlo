@@ -78,7 +78,9 @@ From the project folder run `python3 "$HOME/.agents/skills/parlo/scripts/save_re
 
 ## Improve a lesson
 
-Try a short exchange in a disposable learner folder. Save, then open a fresh chat in that folder. Pick one turn where a learner had to do unnecessary work or had too little to say. Change it and replay with a different answer, a hint or a change of plan. Inspect the note and the next opening. Voice pacing and microphone behaviour need a live desktop voice session.
+Author a course lesson once, in the repository, for use across languages. A more capable model can help the author work through the teaching decisions during development. Give the voice or text tutor a plan it can play immediately. Specify who knows what, how to open, what counts as success, how to respond to an unexpected choice, how much help to give and what to change on a later visit. Leave the choice of words, register and pace to the conversation. The [outing lessons](skills/parlo/references/path.md) follow this pattern.
+
+Hand the lesson to a fresh tutor and try it in a disposable learner folder. When testing a particular delivery model, run the exchange with that model. If the tutor has to invent a crucial fact, gives the answer away or misses a valid alternative, revise that part of the plan. Replay with a different answer or a request for help. Save and open a fresh chat to check the note and the next opening. Voice pacing and microphone behaviour need a live desktop voice session.
 
 Run the same checks as CI from the checkout. Install the development linter in a virtual environment.
 

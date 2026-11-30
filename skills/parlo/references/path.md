@@ -4,12 +4,12 @@
 
 Use this path when it fits the learner's goal. Enter at any milestone, skip familiar scenes and follow a change of direction. The visits can span days or weeks. A learner can revisit the whole outing months later with a different friend, venue or constraint.
 
-| Milestone | One conversation to try | What to listen for or look for |
+| Lesson plan | One conversation to try | What to listen for or look for |
 | --- | --- | --- |
-| Say when you can go | A friend wants to join you. Give them a time that works around your day. | Can the friend put a time in their calendar? |
-| Find out one thing you need | The pool has weekend hours. The receptionist knows when it opens. | Does the learner ask about the relevant day and use the answer to choose when to go? |
-| Handle a change | The friend’s bus arrives later than expected. Let the learner decide whether to wait, move the outing or suggest another day. | Can the two people settle on an alternative that works? |
-| Put it together | On a different day, let the learner discover a venue constraint and then make an agreement with their friend. Play each person in turn. | Which parts can the learner now handle in a fresh situation? Where did they still want help? |
+| [Say when you can go](../lessons/outing/suggest-a-time.md) | A friend wants to join you. Give them a time that works around your day. | Can the friend put a time in their calendar? |
+| [Find out one thing you need](../lessons/outing/find-a-detail.md) | Ask a venue about a detail that will affect your visit. | Does the learner ask for the information and use the answer? |
+| [Handle a change](../lessons/outing/change-the-plan.md) | Your friend’s schedule changes. Decide whether to wait, move the outing or suggest another day. | Can the two people settle on an alternative that works? |
+| [Put it together](../lessons/outing/put-it-together.md) | Find out a venue constraint and then reach an agreement with your friend. | Does the learner use the new information to settle a workable plan? |
 
 Use the same milestone criteria and record IDs across languages. Play the friend or receptionist in the learner’s chosen variety, using a setting, register and way of giving times that fit those speakers.
 

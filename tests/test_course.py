@@ -48,7 +48,10 @@ class CourseTest(unittest.TestCase):
         self.assertIn("written", path["milestones"][0]["detail"])
         self.assertIsNone(view(dict(profile(), interaction_preferences={"course": "none"}), note)["next_index"])
         note["observations"].append(observation("obtain_details", "identify_detail"))
-        self.assertEqual(view(profile(), note)["next_index"], 2)
+        next_course = view(profile(), note)
+        self.assertEqual(next_course["next_index"], 2)
+        self.assertEqual(next_course["milestones"][next_course["next_index"]]["lesson_path"],
+                         "lessons/outing/change-the-plan.md")
         note["observations"][1]["teaching_support"] = []
         self.assertEqual(view(profile(), note)["next_index"], 3)
         note["observations"].append(observation("arrange_outing", "coordinate_outing"))
@@ -67,7 +70,7 @@ class CourseTest(unittest.TestCase):
         self.assertEqual(view(learner, note, correction)["milestones"][1]["status"], "practised")
         self.assertEqual(view(learner, session())["milestones"][1]["status"], "upcoming")
 
-    def test_all_milestones_accept_shared_criteria_in_a_language_without_cards(self):
+    def test_all_milestones_accept_shared_criteria_and_resolve_to_authored_lessons(self):
         learner = dict(profile(), language="ja", variety="ja", interaction_preferences={"course": "outing"})
         note = dict(session(), language="ja", variety="ja", observations=[
             observation("arrange_plan", "propose_time"),
@@ -77,6 +80,10 @@ class CourseTest(unittest.TestCase):
         path = view(learner, note)
         self.assertEqual([step["status"] for step in path["milestones"]], ["demonstrated"] * 4)
         self.assertIsNone(path["next_index"])
+        plans = [HELPER.parents[1] / step["lesson_path"] for step in path["milestones"]]
+        self.assertEqual(len(set(plans)), 4)
+        for plan in plans:
+            self.assertTrue(plan.is_file(), plan)
 
     def test_imitation_and_self_report_are_distinguished_from_probes(self):
         note = dict(session(), observations=[
