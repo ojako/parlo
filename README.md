@@ -62,7 +62,7 @@ Open the local URL it prints. Press Ctrl-C in that terminal to stop it. The serv
 
 ## A plan across lessons
 
-Open the dashboard to see the four-stop course timeline, or say **“Let’s follow the outing course”** to select it in your current language. You can inspect a milestone, revisit an earlier step or continue with a different goal. Ask **“What’s my plan?”** to hear what you’re working towards, where an earlier success will come in handy and what to try next. The first shared path builds towards arranging an outing. You might find out when the pool opens, propose a time and then handle a change of plan. The tutor uses each language’s own evidence to decide where to start. [Shared outing path](skills/parlo/references/path.md)
+Open the dashboard to see the four-stop course timeline, or say **“Let’s follow the outing course”** or **“the eating-out course”** to select one in your current language. You can inspect a milestone, revisit an earlier step or continue with a different goal. Ask **“What’s my plan?”** to hear what you’re working towards, where an earlier success will come in handy and what to try next. One course builds towards arranging an outing. You might find out when the pool opens, propose a time and then handle a change of plan. The other builds towards ordering what you want at a café, including when you need to check a price or your choice has run out. The tutor uses each language’s own evidence to decide where to start, and the helper flags abilities whose planned review date has arrived. [Courses](skills/parlo/references/path.md)
 
 ## What gets saved
 
@@ -78,7 +78,7 @@ From the project folder run `python3 "$HOME/.agents/skills/parlo/scripts/save_re
 
 ## Improve a lesson
 
-Author a course lesson once, in the repository, for use across languages. A more capable model can help the author work through the teaching decisions during development. Give the voice or text tutor a plan it can play immediately. Specify who knows what, how to open, what counts as success, how to respond to an unexpected choice, how much help to give and what to change on a later visit. Leave the choice of words, register and pace to the conversation. The [outing lessons](skills/parlo/references/path.md) follow this pattern.
+Author a course lesson once, in the repository, for use across languages. A more capable model can help the author work through the teaching decisions during development. Give the voice or text tutor a plan it can play immediately. Specify who knows what, how to open, what counts as success, how to respond to an unexpected choice, how much help to give and what to change on a later visit. Leave the choice of words, register and pace to the conversation. The [course lessons](skills/parlo/references/path.md) follow this pattern. A new course is a folder of four plans under `lessons/`, an entry in `scripts/course.py` and a section in the course outline. A new ability also needs its criterion in the shared tasks and a label in `dashboard/app.js`.
 
 Hand the lesson to a fresh tutor and try it in a disposable learner folder. When testing a particular delivery model, run the exchange with that model. If the tutor has to invent a crucial fact, gives the answer away or misses a valid alternative, revise that part of the plan. Replay with a different answer or a request for help. Save and open a fresh chat to check the note and the next opening. Voice pacing and microphone behaviour need a live desktop voice session.
 

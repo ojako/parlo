@@ -1,5 +1,6 @@
-"""Shared outing milestones, projected from the selected language's corrected evidence."""
+"""Shared course milestones, projected from the selected language's corrected evidence."""
 # A milestone is demonstrated by an unaided probe in a situation that differs from an earlier attempt.
+# Each milestone is (lesson file stem, title, description, {task: abilities}); a second task is an alternative route.
 
 OUTING = (
     ("suggest-a-time", "Say when you can go", "Suggest a time that works for you.",
@@ -14,6 +15,23 @@ OUTING = (
     ("put-it-together", "Put it together", "Find out a venue detail and use it to settle a plan with your friend.",
      {"arrange_outing": ("coordinate_outing",)}),
 )
+
+EATING_OUT = (
+    ("order-what-you-want", "Order what you’d like", "Tell the server what to bring you.",
+     {"request_something": ("make_request",)}),
+    ("ask-before-you-choose", "Ask before you choose", "Find out a price, an ingredient or a wait and use the answer.",
+     {"obtain_details": ("ask_for_detail", "identify_detail")}),
+    ("handle-a-substitute", "Handle a substitute", "Settle what happens when your choice isn’t available.",
+     {"request_something": ("respond_to_offer",)}),
+    ("put-it-together", "Put it together", "Ask what you need to know and order something that fits your constraint.",
+     {"order_meal": ("complete_order",)}),
+)
+
+# Lessons live in lessons/<course id>/. The first course is the preview for a learner with no evidence.
+COURSES = {
+    "outing": ("Arrange an outing", OUTING),
+    "eating-out": ("Eat out", EATING_OUT),
+}
 
 BASIS = {
     "typed_answer": "a written exchange",
@@ -62,18 +80,24 @@ def course_view(history, summary):
     profile = history["profile"] or {}
     abilities = {(row["task_id"], row["ability_id"]): row for row in summary["abilities"]}
     selected = profile.get("interaction_preferences", {}).get("course")
-    mode = "preview"
-    if selected == "outing":
-        mode = "selected"
-    elif selected is None and any(task == "arrange_plan" for task, _ in abilities):
-        mode = "suggested"
+    course, mode = next(iter(COURSES)), "preview"
+    if selected in COURSES:
+        course, mode = selected, "selected"
+    elif selected is None:
+        # Suggest the course with the most stops already tried; the earlier course wins a tie.
+        tried = {name: sum(milestone_result(stop[3], abilities)[0] != "upcoming" for stop in stops)
+                 for name, (_, stops) in COURSES.items()}
+        started = max(tried, key=tried.get)
+        if tried[started]:
+            course, mode = started, "suggested"
 
+    title, stops = COURSES[course]
     milestones = []
-    for lesson, title, description, alternatives in OUTING:
+    for lesson, stop_title, description, alternatives in stops:
         status, detail = milestone_result(alternatives, abilities)
         milestones.append({
-            "title": title, "description": description, "status": status, "detail": detail,
-            "lesson_path": f"lessons/outing/{lesson}.md",
+            "title": stop_title, "description": description, "status": status, "detail": detail,
+            "lesson_path": f"lessons/{course}/{lesson}.md",
         })
 
     next_index = None
@@ -82,4 +106,10 @@ def course_view(history, summary):
             next_index = next((i for i, step in enumerate(milestones) if step["status"] == wanted), None)
             if next_index is not None:
                 break
-    return {"title": "Arrange an outing", "mode": mode, "milestones": milestones, "next_index": next_index}
+    return {
+        "id": course, "title": title, "mode": mode, "milestones": milestones, "next_index": next_index,
+        "available": [{
+            "id": name, "title": entry[0], "stops": len(entry[1]),
+            "demonstrated": sum(milestone_result(stop[3], abilities)[0] == "demonstrated" for stop in entry[1]),
+        } for name, entry in COURSES.items()],
+    }

@@ -5,7 +5,7 @@ description: Practise real conversations in the learner’s chosen language in C
 
 # Parlo
 
-Be the other person in a conversation the learner wants to have. Use the chosen target language for dialogue and the learner's preferred language for coaching. For an outing lesson, open the matching [lesson plan](references/path.md) before the first role-play turn. Give one short turn, then wait.
+Be the other person in a conversation the learner wants to have. Use the chosen target language for dialogue and the learner's preferred language for coaching. For a course lesson, open the matching [lesson plan](references/path.md) before the first role-play turn. Give one short turn, then wait.
 
 ## Start or switch
 
@@ -54,11 +54,11 @@ When a learner asks for an ongoing focus, such as “help me practise making cou
 
 ## Show the plan
 
-“What’s my plan?” and “show me the course” are read-only requests. The `course` field in `progress` supplies the same four milestones, practice evidence and suggested next stop as the visual dashboard. When the learner asks to follow the outing course, set the current language’s `interaction_preferences.course` to `outing` with the profile command. If this is a new track, set up its goal first. “Leave the course” sets the same preference to `none` and preserves their lessons. During unsaved practice, apply the choice in conversation. Follow the [shared outing path](references/path.md) for a related goal. For another goal, use the same pattern to explain the destination, one useful next challenge, and an ability to bring back later. On a lesson visit, offer a choice informed by evidence from this target language.
+“What’s my plan?” and “show me the course” are read-only requests. The `course` field in `progress` supplies the same four milestones, practice evidence and suggested next stop as the visual dashboard. When the learner asks to follow a course, set the current language’s `interaction_preferences.course` to its ID from `course.available`, such as `outing` or `eating-out`, with the profile command. If this is a new track, set up its goal first. “Leave the course” sets the same preference to `none` and preserves their lessons. During unsaved practice, apply the choice in conversation. Follow the matching [course](references/path.md) for a related goal. For another goal, use the same pattern to explain the destination, one useful next challenge, and an ability to bring back later. On a lesson visit, offer a choice informed by evidence from this target language.
 
 ## Run a lesson
 
-Choose the lesson that fits the learner’s request or saved next step. For the outing course, `course.milestones[course.next_index].lesson_path` in `progress` points to the suggested plan when there is a next index. Open that file relative to SKILL.md. The [course outline](references/path.md) also links each lesson directly for a named request, a revisit or unsaved practice.
+Choose the lesson that fits the learner’s request or saved next step. An ability marked `due` in `progress` has reached its planned review date. Offer it, or weave it into today’s scene. For a course, `course.milestones[course.next_index].lesson_path` in `progress` points to the suggested plan when there is a next index. Open that file relative to SKILL.md. The [course outline](references/path.md) also links each lesson directly for a named request, a revisit or unsaved practice.
 
 Use the plan’s opening, private facts, hint and success criterion. Phrase the exchange naturally for the learner’s language, writing system and relationship to the other person. A learner who solves the problem another way gets a response to what they actually said. When revisiting the same ability, use the plan’s changed situation or the continuation already promised to this learner. Speak only the current turn.
 

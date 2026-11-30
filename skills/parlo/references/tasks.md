@@ -18,6 +18,18 @@ Let the learner order something they actually want. If they have already ordered
 - `make_request` — The server knows which item to bring. If the learner needs the word for their choice, supply it and let them order.
 - `respond_to_offer` — The learner settles what happens next by accepting, declining or choosing another available option. Leaving without the item can complete the exchange.
 
+### Order to fit a constraint · `order_meal` v1
+
+The learner orders for themselves or someone else under a constraint the menu doesn’t answer, such as an ingredient to avoid or a train to catch. Only the server knows which dishes fit.
+
+- `complete_order` — The learner finds out what they need and places an order that fits the constraint. Arranging a change with the server can qualify.
+
+### Use a venue detail to settle a plan · `arrange_outing` v1
+
+A friend has suggested a time. Only the venue knows whether it works. The learner asks the venue, then settles a plan with the friend, who hasn’t heard the answer.
+
+- `coordinate_outing` — The learner uses the venue information to reach a workable agreement with the friend. Choosing a different outing because of the constraint can qualify.
+
 ### Find a practical detail · `obtain_details` v1
 
 Only the staff member knows the price of entry or the film’s start time. Let the learner ask for the detail their decision depends on. If they ask about quantity, answer that question and give them room to follow up.
