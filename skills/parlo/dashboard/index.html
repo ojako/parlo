@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>Progress · Parlo</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
@@ -13,42 +13,49 @@
   <header class="topbar">
     <div class="bar-inner">
       <div class="brand"><span class="mark" aria-hidden="true"></span>Parlo</div>
-      <nav aria-label="Dashboard"><a href="#course">Course path</a><a href="#learning-record">Learning record</a><a href="#history">Lesson notes</a></nav>
+      <nav aria-label="Dashboard"><a href="#course">Course</a><a href="#evidence">Skills</a><a href="#learning-record">Phrasebook</a><a href="#history">Lesson notes</a></nav>
       <span class="status" role="status" id="status">Connecting</span>
     </div>
   </header>
   <main id="main">
     <header class="heading">
-      <div><h1 id="title">Your progress</h1><p id="goal" hidden></p></div>
+      <div>
+        <h1 id="title">Your progress</h1>
+        <p id="goal" hidden></p>
+        <ul id="tally" class="tally" role="list"></ul>
+      </div>
       <label class="picker" hidden>Language
         <select id="language"><option value="">Current language</option></select>
       </label>
     </header>
     <p class="notice" id="notice" role="alert" hidden></p>
     <div id="content" hidden>
-      <div class="overview">
-        <section id="course" class="course" aria-labelledby="course-title">
-          <p class="label" id="course-label">Course path</p>
-          <h2 id="course-title"></h2>
-          <p id="course-note" class="muted" hidden></p>
-          <button type="button" class="preview-toggle" id="preview-toggle" aria-controls="timeline" aria-expanded="false" hidden>Explore milestones</button>
-          <ol id="timeline" class="timeline" role="list"></ol>
-        </section>
-        <div class="sidebar">
-          <section class="next" aria-labelledby="next-title">
-            <h2 class="label" id="next-title">Next practice</h2>
-            <p id="next" dir="auto"></p><p id="open-lesson" hidden></p>
-          </section>
-          <section id="evidence" class="evidence" aria-labelledby="skills-title">
-            <h2 id="skills-title">Practice priorities</h2>
-            <section id="requested-focus" hidden><h3>Your requested focus</h3><p dir="auto"></p></section>
-            <section><h3>Strengths to revisit</h3><ul id="strengths"></ul></section>
-            <section><h3>Parlo suggests practising</h3><ul id="focus"></ul></section>
-          </section>
+      <section class="today" aria-labelledby="next-title">
+        <h2 id="next-title">Next practice</h2>
+        <p id="next" dir="auto"></p>
+        <p id="due-note" class="today-note" hidden></p>
+        <p id="open-lesson" class="today-note" hidden></p>
+      </section>
+      <section id="course" class="course" aria-labelledby="course-title">
+        <div class="course-head">
+          <div><p class="kicker" id="course-label">Course path</p><h2 id="course-title"></h2></div>
+          <p id="course-progress" class="course-progress" hidden></p>
         </div>
-      </div>
+        <p id="course-note" class="muted" hidden></p>
+        <button type="button" class="preview-toggle" id="preview-toggle" aria-controls="timeline" aria-expanded="false" hidden>Explore milestones</button>
+        <ol id="timeline" class="timeline" role="list"></ol>
+        <ul id="other-courses" class="other-courses" role="list" hidden></ul>
+      </section>
+      <section id="evidence" class="skills" aria-labelledby="skills-title">
+        <h2 id="skills-title">Skills you’ve practised</h2>
+        <section id="requested-focus" class="requested" hidden><h3>Your requested focus</h3><p dir="auto"></p></section>
+        <div class="skill-columns">
+          <section><h3>Going well</h3><ul id="strengths" role="list"></ul></section>
+          <section><h3>Worth another go</h3><ul id="focus" role="list"></ul></section>
+        </div>
+      </section>
       <section id="learning-record" class="learning-record" aria-labelledby="record-title">
-        <h2 id="record-title">Your learning record</h2>
+        <h2 id="record-title">Your phrasebook</h2>
         <div class="record-grid">
           <section class="vocabulary" aria-labelledby="vocab-title">
             <h3 id="vocab-title">Words and phrases</h3>

@@ -1,6 +1,6 @@
 const languageNames = new Intl.DisplayNames("en", { type: "language" });
 const abilities = {
-  coordinate_outing: "Coordinate an outing",
+  coordinate_outing: "Coordinate an outing", complete_order: "Order to fit a constraint",
   propose_time: "Suggest a time", agree_new_time: "Agree on a new time",
   sequence_activities: "Put activities in order", describe_change: "Describe a change",
   ask_for_detail: "Ask for a detail", identify_detail: "Use the answer",
@@ -80,7 +80,10 @@ function addSummaryItem(list, event, day, date, expanded, needsPractice) {
   const detail = node("details");
   detail.dataset.key = event.session_id + "/" + obs.observation_id;
   detail.open = expanded.has(detail.dataset.key);
-  detail.append(node("summary", titleFor(obs)), node("p", [date(event.observed_at), bases[obs.evidence_basis], resultFor(obs)].join(" · "), "meta"),
+  const summary = node("summary", titleFor(obs));
+  if (event.due) summary.append(node("span", "Due for review", "chip due"));
+  else summary.append(node("span", resultFor(obs), needsPractice ? "chip" : "chip ok"));
+  detail.append(summary, node("p", [date(event.observed_at), bases[obs.evidence_basis], resultFor(obs)].join(" · "), "meta"),
     node("p", obs.evidence));
   if (obs.teaching_support.length) detail.append(node("p", "Help used · " + helpUsed(obs.teaching_support), "support"));
   if (needsPractice) {
@@ -90,7 +93,7 @@ function addSummaryItem(list, event, day, date, expanded, needsPractice) {
     else reason = "Help was useful on this attempt. Parlo suggests trying a fresh example with less help.";
     detail.append(node("p", reason, "helper"));
   }
-  const nextStep = obs.review_on ? "Review " + day(obs.review_on) : "Try next";
+  const nextStep = event.due ? "Due for review" : obs.review_on ? "Review " + day(obs.review_on) : "Try next";
   detail.append(node("p", nextStep + " · " + obs.next_action, "helper"));
   item.append(detail);
   list.append(item);
@@ -104,7 +107,7 @@ function fillSummaries(rows, day, date, requested, sameTrack) {
   const focus = byId("focus");
   strengths.replaceChildren();
   focus.replaceChildren();
-  const entries = rows.flatMap(row => [row.latest, row.latest_uncertain]).filter(Boolean);
+  const entries = rows.flatMap(row => [row.latest && { ...row.latest, due: row.due }, row.latest_uncertain]).filter(Boolean);
   entries.sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
   for (const event of entries) {
     const obs = event.observation;
@@ -141,6 +144,23 @@ function showCourse(course, sameTrack, hasGoal) {
   const labels = { selected: "Your course", suggested: "Suggested course", preview: "Course preview" };
   byId("course-label").textContent = labels[course?.mode] || "Course path";
   byId("course-title").textContent = course?.title || "Explore a learning path";
+  byId("course").dataset.course = course?.id || "";
+  const shown = course ? course.milestones.filter(step => step.status === "demonstrated").length : 0;
+  byId("course-progress").hidden = !course || course.mode === "preview";
+  byId("course-progress").textContent = shown + " of " + (course?.milestones.length || 0) + " stops stamped";
+  const others = byId("other-courses");
+  others.replaceChildren();
+  for (const other of course?.available || []) {
+    if (other.id === course.id) continue;
+    const item = node("li");
+    item.dataset.course = other.id;
+    const dot = node("span", null, "line-dot");
+    dot.setAttribute("aria-hidden", "true");
+    item.append(dot, node("strong", other.title), node("span", other.demonstrated + " of " + other.stops + " stops stamped"),
+      node("span", "To switch, say “Switch to the ‘" + other.title + "’ course”.", "say"));
+    others.append(item);
+  }
+  others.hidden = !others.children.length;
   note.textContent = course && course.mode !== "selected" ? "To choose this path, tell Parlo “Let’s follow this course.”"
     : course ? "" : "Ask Parlo what you can work towards in your next lesson.";
   note.hidden = !note.textContent;
@@ -150,12 +170,12 @@ function showCourse(course, sameTrack, hasGoal) {
     const item = node("li", null, "milestone " + step.status);
     const current = course.next_index === index && course.mode !== "preview";
     if (current) item.setAttribute("aria-current", "step");
-    const stop = node("span", step.status === "demonstrated" ? "✓" : "", "stop");
+    const stop = node("span", step.status === "demonstrated" ? "✓" : String(index + 1), "stop");
     stop.setAttribute("aria-hidden", "true");
     const body = node("div", null, "step-text");
     const heading = node("div", null, "step-heading");
     heading.append(node("h3", step.title));
-    if (current) heading.append(node("span", "Suggested next", "current-label"));
+    if (current) heading.append(node("span", "Next stop", "current-label"));
     body.append(heading, node("p", step.description));
     if (step.status !== "upcoming" || (!current && course.mode !== "preview")) {
       const label = statuses[step.status];
@@ -212,7 +232,7 @@ function showLessons(notes, date, sameTrack) {
   }
 }
 
-function showProfile(profile, languageName) {
+function showProfile(profile, languageName, courses) {
   const container = byId("profile-data");
   container.replaceChildren();
   if (!profile) {
@@ -232,7 +252,8 @@ function showProfile(profile, languageName) {
   };
   const values = {
     lesson_notes: { as_we_go: "As you practise", at_finish: "At the end" },
-    starting_check: { skip: "Skip" }, course: { outing: "Arrange an outing", none: "No course selected" },
+    starting_check: { skip: "Skip" },
+    course: { none: "No course selected", ...Object.fromEntries(courses.map(course => [course.id, course.title])) },
   };
   for (const [key, value] of Object.entries(profile.interaction_preferences)) {
     const label = Object.hasOwn(names, key) ? names[key] : key.replaceAll("_", " ");
@@ -307,7 +328,7 @@ function render(history) {
   }).format(new Date(value));
   const title = name ? name + " progress" : "Your progress";
   document.title = title + " · Parlo";
-  byId("title").textContent = title;
+  byId("title").textContent = name || "Your progress";
   const goals = profile?.goals || [];
   byId("goal").hidden = !goals.length;
   byId("goal").textContent = "Your goal · " + goals.join(" · ");
@@ -325,10 +346,19 @@ function render(history) {
     byId("open-lesson").textContent = "Unfinished lesson · " + date(openLesson.record.observed_at) + ". Ask Parlo to pick up here.";
   }
   byId("counts").textContent = visits.length + (visits.length === 1 ? " lesson recorded" : " lessons recorded");
+  const due = history.abilities.filter(row => row.due).map(row => titleFor(row.latest.observation));
+  const tally = [[visits.length, "lesson", ""], [(history.vocabulary || []).length, "phrase", ""], [due.length, "review", "is-due"]];
+  byId("tally").replaceChildren(...tally.filter(([count, , state]) => count || !state).map(([count, label, state]) => {
+    const item = node("li", null, state);
+    item.append(node("strong", String(count)), (count === 1 ? label : label + "s") + (state ? " due" : ""));
+    return item;
+  }));
+  byId("due-note").hidden = !due.length;
+  byId("due-note").textContent = "Due for review: " + due.join(", ");
   showCourse(history.course, displayedTrack === track, goals.length > 0);
   fillSummaries(history.abilities, day, date, profile?.interaction_preferences.practice_focus, displayedTrack === track);
   showVocabulary(history.vocabulary || [], date, track);
-  showProfile(profile, name);
+  showProfile(profile, name, history.course?.available || []);
   showLessons(sessions, date, displayedTrack === track);
   displayedTrack = track;
   byId("content").hidden = false;
@@ -381,7 +411,7 @@ picker.addEventListener("change", () => {
   etag = "";
   byId("content").hidden = true;
   byId("goal").hidden = true;
-  byId("title").textContent = (picker.value ? languageNames.of(picker.value) : "Your") + " progress";
+  byId("title").textContent = picker.value ? languageNames.of(picker.value) : "Your progress";
   status("Loading", "loading");
   refresh();
 });
