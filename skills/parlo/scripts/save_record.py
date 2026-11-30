@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read or save Parlo v1 records in the current learner folder (one writer)."""
+"""Read or save Parlo records in the current learner folder (one writer)."""
 
 import argparse
 import hashlib
@@ -13,7 +13,10 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-PROFILE = "schema_version learner_id language variety goals explanation_language time_zone interaction_preferences"
+SHARED = "learner_id explanation_language time_zone"
+TRACK = "variety goals interaction_preferences"
+PROFILE = f"schema_version language {SHARED} {TRACK}"
+VARIETIES = {"es": "es-ES", "fr": "fr-FR"}
 SESSION = "schema_version session_id observed_at language variety tutor_version session_status observations next_activity learner_note"
 OBSERVATION = (
     "observation_id task_id task_version variant_id ability_id attempt result teaching_support "
@@ -55,8 +58,49 @@ def texts(values, name):
 
 def common(data):
     require(type(data["schema_version"]) is int and data["schema_version"] == 1, "unsupported schema_version")
-    require(data["language"] == "es", "language must be es")
+    validate_language(data["language"])
     nonempty(data["variety"], "variety")
+
+
+def validate_language(language):
+    require(isinstance(language, str) and language in VARIETIES, "language must be es or fr")
+
+
+def pick(obj, names):
+    return {key: obj[key] for key in names.split()}
+
+
+def lesson_profile(document, language):
+    """Project one language into the original CLI profile shape."""
+    track = document["languages"].get(language, {
+        "variety": VARIETIES[language], "goals": [], "interaction_preferences": {},
+    })
+    return {"schema_version": 1, "language": language, **pick(document, SHARED), **track}
+
+
+def profile_document(profile, languages):
+    return {
+        "schema_version": 2, **pick(profile, SHARED), "active_language": profile["language"],
+        "languages": {**languages, profile["language"]: pick(profile, TRACK)},
+    }
+
+
+def load_profile(data):
+    """Upgrade legacy profiles in memory; a read never rewrites learner files."""
+    require(isinstance(data, dict), "expected a profile object")
+    if data.get("schema_version") == 1:
+        validate_profile(data)
+        return profile_document(data, {})
+    fields(data, f"schema_version {SHARED} active_language languages")
+    require(type(data["schema_version"]) is int and data["schema_version"] == 2, "unsupported schema_version")
+    validate_language(data["active_language"])
+    languages = data["languages"]
+    require(isinstance(languages, dict) and data["active_language"] in languages, "missing active language profile")
+    for language, track in languages.items():
+        validate_language(language)
+        fields(track, TRACK)
+        validate_profile(lesson_profile(data, language))
+    return data
 
 
 def validate_profile(profile):
@@ -173,8 +217,7 @@ def read_profile(root):
         return None, "new"
     try:
         raw = path.read_bytes()
-        profile = parse_json(raw.decode("utf-8"))
-        validate_profile(profile)
+        profile = load_profile(parse_json(raw.decode("utf-8")))
     except ValueError as exc:
         raise ValueError(f"repair {path}: {exc}") from exc
     return profile, hashlib.sha256(raw).hexdigest()
@@ -194,7 +237,7 @@ def read_note(path):
         raise ValueError(f"repair {path}: {exc}") from exc
 
 
-def read_history(root):
+def read_history(root, languages):
     directory = safe_path(root / "sessions", directory=True)
     if not directory.exists():
         return []
@@ -202,6 +245,7 @@ def read_history(root):
     for path in sorted(directory.iterdir()):
         if path.suffix == ".md":
             session, note = read_note(path)
+            require(session["language"] in languages, f"repair missing profile.json language for {path}")
             notes.append({"record": session, "note": note})
     notes.sort(key=lambda item: observed_time(item["record"]))
     validate_links([item["record"] for item in notes])
@@ -236,6 +280,7 @@ def earlier_target(by_id, session, obs, source_id, where):
     earlier = by_id.get(source_id)
     require(earlier is not None and observed_time(earlier) < observed_time(session),
             f"{where}: reference requires an earlier saved session")
+    require(earlier["language"] == session["language"], f"{where}: reference crosses languages")
     require(earlier["variety"] == session["variety"], f"{where}: reference crosses varieties")
     candidates = [old for old in earlier["observations"]
                   if old["task_id"] == obs["task_id"] and old["ability_id"] == obs["ability_id"]]
@@ -261,17 +306,25 @@ def save_profile(root, patch, expected):
     fields(patch, "", PROFILE)
     profile, token = read_profile(root)
     require(expected == token, "profile changed: reread history and reconcile the requested edit")
-    merged = dict(profile or {})
+    if profile is None:
+        read_history(root, {})  # An orphaned lesson needs its original profile restored.
+    language = patch.get("language", profile["active_language"] if profile else None)
+    validate_language(language)
+    merged = lesson_profile(profile, language) if profile else {
+        "schema_version": 1, "language": language, "variety": VARIETIES[language], "interaction_preferences": {},
+    }
+    preferences = merged["interaction_preferences"]
     merged.update(patch)
-    if profile and isinstance(patch.get("interaction_preferences"), dict):
-        merged["interaction_preferences"] = {**profile["interaction_preferences"], **patch["interaction_preferences"]}
+    if isinstance(patch.get("interaction_preferences"), dict):
+        merged["interaction_preferences"] = {**preferences, **patch["interaction_preferences"]}
     validate_profile(merged)
+    document = profile_document(merged, profile["languages"] if profile else {})
     path = root / "profile.json"
 
     def check_revision():
         require(read_profile(root)[1] == expected, "profile changed during save: reread it")
 
-    atomic_write(path, (render(merged) + "\n").encode("utf-8"), check_revision)
+    atomic_write(path, (render(document) + "\n").encode("utf-8"), check_revision)
     return path
 
 
@@ -288,7 +341,8 @@ def save_session(root, payload):
         return path
     profile, _ = read_profile(root)
     require(profile is not None, "create profile.json before saving a session")
-    history = read_history(root)
+    require(session["language"] == profile["active_language"], "select the session language in the profile first")
+    history = read_history(root, profile["languages"])
     validate_links([entry["record"] for entry in history] + [session])
     directory.mkdir(mode=0o700, exist_ok=True)
 
@@ -303,10 +357,26 @@ def save_session(root, payload):
     return path
 
 
+def learner_history(root, language):
+    profile, token = read_profile(root)
+    languages = profile["languages"] if profile else {}
+    notes = read_history(root, languages)
+    active = profile["active_language"] if profile else None
+    selected = language or active
+    return {
+        "active_language": active,
+        "saved_languages": list(languages),
+        "profile": lesson_profile(profile, selected) if profile else None,
+        "profile_revision": token,
+        "sessions": [item for item in notes if item["record"]["language"] == selected],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("history", help="read and validate all learner records")
+    history = commands.add_parser("history", help="read the selected language's profile and sessions")
+    history.add_argument("--language", choices=VARIETIES, help="preview this language without changing the selection")
     profile = commands.add_parser("profile", help="merge a JSON profile patch from stdin")
     profile.add_argument("--expected", required=True, help="profile revision from history, or new")
     commands.add_parser("session", help="save a JSON {record, note?} object from stdin")
@@ -314,10 +384,7 @@ def main():
     try:
         root = Path.cwd().resolve(strict=True)
         if args.command == "history":
-            profile, token = read_profile(root)
-            history = read_history(root)
-            require(profile is not None or not history, "repair missing profile.json for existing sessions")
-            print(render({"profile": profile, "profile_revision": token, "sessions": history}))
+            print(render(learner_history(root, args.language)))
         else:
             payload = parse_json(sys.stdin.buffer.read().decode("utf-8"))
             if args.command == "profile":

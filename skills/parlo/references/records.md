@@ -1,10 +1,12 @@
-# Learner records, version 1
+# Learner records
 
 Run the installed `scripts/save_record.py` from the selected learner directory. The helper uses its current directory as its entire data root. Keep one active writer. Pass JSON as UTF-8 on standard input, using a quoted here-document with a delimiter absent from the payload if using a shell. Keep temporary payloads out of the checkout and lesson folder.
 
 ## Profile
 
-`history` returns the profile, its revision and every session in chronological order. A missing profile and empty history mean a new learner. To create the profile, send an object of this shape to `profile --expected new`. The values below illustrate the shape. Use the learner's actual information.
+`history` returns the active language's profile and sessions in chronological order, the revision of the whole profile, and the active language code and the list of saved languages. `history --language fr` or `history --language es` previews a target without changing it. An empty folder returns a null profile. An existing learner trying a new language sees their shared explanation language and empty goals for the new target.
+
+To remember a first choice, send a profile like this to `profile --expected new`. Use the learner's actual choices. The CLI accepts the same version 1 profile fields for either language.
 
 ```json
 {
@@ -19,11 +21,19 @@ Run the installed `scripts/save_record.py` from the selected learner directory. 
 }
 ```
 
-At close, send only changed profile fields to `profile --expected <profile_revision>`. Individual preference keys merge. Send the whole intended list when changing goals. If another edit changed the revision, read again and preserve the learner's edit before retrying. Save the profile before the session. If the note fails after a profile update, identify which write succeeded. Reuse the note ID on retry.
+Send subsequent choices to `profile --expected <profile_revision>` with only the changed fields. For example:
+
+- First French goal while Spanish is active — `{"language":"fr","goals":["Meet a friend after my shift"]}`. A new track defaults to fr-FR or es-ES.
+- Return to saved Spanish — `{"language":"es"}`. This restores that track's goals, variety and teaching preferences.
+- Change coaching for either language — `{"explanation_language":"Português"}`. The learner ID, time zone and explanation language are shared.
+
+Use the revision from the latest history read. Individual preference keys merge within a target. Send the intended list when changing goals. Read again after a stale edit and preserve the learner's changes. Save any current lesson in its original target before selecting another. If a note fails after a profile update, identify which write succeeded and retain the note payload.
+
+On disk, version 2 of `profile.json` stores `active_language` and a `languages` object keyed by language code. Spanish-only version 1 profiles are read in place and upgrade on the next profile save. Lesson notes keep their original version, filenames and evidence. The helper validates history and filters the returned notes by target language. Amendments and delayed observations must refer to the same language and variety.
 
 ## Session
 
-Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
+Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.2.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
 
 Illustrative input for a learner who explicitly ended a lesson after one supported question:
 

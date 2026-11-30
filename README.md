@@ -1,50 +1,41 @@
 # Parlo
 
-Parlo is a personal beginner Spanish tutor for Codex desktop voice. Pick something you want to do in Spanish, practise it with a partner, then return to a fresh chat that can read what you tried and how much help you needed. The six cards use **Spanish from Spain**. You can also practise by typing.
+Practise a conversation you want to have. Arrange coffee with a friend in **French from France**, or use **Spanish from Spain** to order breakfast, ask about a train, check a timetable exception, clarify what you heard, talk about your day or make plans. Parlo plays the other person and remembers a useful next step for each language.
+
+Use text or your desktop session's available voice mode. The lesson uses your existing Codex model and voice access. The local helper needs Python 3.9+ with system time-zone data. There are no API keys, extra speech services or runtime packages to install. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Desktop voice](https://learn.chatgpt.com/docs/features/voice)
 
 ## Start a lesson
 
-You need a desktop account with Codex local skills and voice enabled, and Python 3.9+ with system time-zone data. Parlo uses the host's voice and model. The installed skill includes its own teaching materials and uses only Python's standard library. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Desktop voice](https://learn.chatgpt.com/docs/features/voice)
-
-1. From this checkout, install a separate copy as a user skill. The copy command stops if a previous installation exists.
+1. Install the skill from this checkout. This copies the tutor and its cards into your user skills folder. To update an unmodified installation, run the same command again.
 
    ```sh
-   mkdir -p "$HOME/.agents/skills"
-   python3 -c 'from pathlib import Path; from shutil import copytree, ignore_patterns; copytree("skills/parlo", Path.home() / ".agents/skills/parlo", ignore=ignore_patterns(".DS_Store", "__pycache__"))'
+   python3 -c 'from pathlib import Path; from shutil import copytree, ignore_patterns; copytree("skills/parlo", Path.home() / ".agents/skills/parlo", dirs_exist_ok=True, ignore=ignore_patterns(".DS_Store", "__pycache__"))'
    ```
 
-2. Create a dedicated learner folder, for example with `mkdir -m 700 "$HOME/Parlo Spanish"`. Open **only that folder** as the Codex project. Keep the development checkout separate. Use a workspace-write permission profile that leaves the installed skill readable and the learner folder writable.
-3. Start a fresh chat. Select **$parlo**, start voice chat and say **“I’m new to Spanish. I’d like to order breakfast.”** If the skill picker hasn't refreshed, restart the desktop app and open the learner project again. If voice is available only in a new voice chat, start there and explicitly ask to use Parlo. [Starting desktop voice](https://learn.chatgpt.com/docs/features/voice)
-4. Ask for a replay, a hint, slower speech, an explanation in English or less correction whenever you need it. Say **“finish and save”** when you’re ready. Wait for confirmation of the session file.
-5. Next time, open the same folder in a **new chat** and say **“Use Parlo. Let’s continue.”** You can also change the goal.
+2. Create a dedicated learner folder, for example with `mkdir -m 700 "$HOME/Parlo lessons"`. Open **only that folder** as your Codex project. Your existing Parlo Spanish folder works too.
+3. Start a fresh chat, select **$parlo** and type or say **“I’m new to French. Explain in English. My shift ends at six and I’d like to meet a friend for coffee.”** Choose your own time when the friend asks. If you want a hand, ask for a hint. If the skill picker still shows the old version, restart the desktop app.
+4. Say **“finish and save.”** Try **“Spanish today. I’d like toast and coffee”** in the same folder. In a fresh chat, say **“Back to French.”** Your friend can offer a new invitation based on the French exchange. You can change the activity or the language for explanations at any time.
 
 ## What gets saved
 
-One profile holds your goals and teaching preferences. One Markdown file per saved lesson contains a fenced JSON evidence block and optional short note. Read or edit either in an ordinary text editor. You can also ask the tutor to record a correction. The old observation stays readable and the amendment guides later lessons.
+`profile.json` remembers your selected target and explanation language. Each target has its own goals, variety and teaching preferences. Each “finish and save” writes a readable Markdown note in `sessions/` with what you managed, any hints and one thing to try next. Ask for unsaved practice whenever you prefer. Closing a chat abruptly can lose the open lesson.
 
-For example, asking about Sunday with an opening-word cue and understanding the reply after one replay are separate observations. The next lesson can try the question without a cue. The tutor records the actual medium, answer exposure and uncertainty. It gives no pronunciation score or overall level.
+A learner who types « 18 h 30 ? » after a cue has made a workable suggestion. Next time Parlo can give them a different shift and let them choose the time unaided. A typed response supplies evidence about written interaction. Voice lessons record which audio, transcripts or captions were actually available.
 
-```text
-Parlo Spanish/
-├── profile.json
-└── sessions/
-    └── <session-id>.md
-```
+Use one active writing session per learner folder. The helper checks the profile revision and confirms atomic saves by reading them back. Earlier Spanish notes keep their original contents and paths. You can also ask the tutor to record a correction. The learner folder holds short learning notes. The host manages chat history and voice processing according to your account settings. [Record format](skills/parlo/references/records.md) · [Voice data controls](https://help.openai.com/en/articles/20001274-chatgpt-voice)
 
-Use one active writing session per folder. Closing a chat abruptly can lose the current lesson. Completed saves survive. The helper validates records, checks the profile revision, writes atomically and reads the result back. A retry of an identical session succeeds. Conflicting content requires reconciliation. If saving fails, the tutor shows the unsaved summary and intended destination. [Record format](skills/parlo/references/records.md)
+## Improve a lesson
 
-The learner folder contains short notes, with no raw recordings or full transcripts by default. Voice processing and the host's chat history are governed by account settings. The helper receives structured text. A filesystem permission profile controls sandboxed command writes. Connected apps, publication tools and escalations have their own controls. Keep lesson projects local and disable external capabilities you do not want available. [Voice data controls](https://help.openai.com/en/articles/20001274-chatgpt-voice) · [Codex permissions](https://learn.chatgpt.com/docs/permissions)
+Try a short exchange in a disposable learner folder. Save, then open a fresh chat in that folder. Pick one turn where a learner had to do unnecessary work or had too little to say. Change it and replay with a different answer, a hint or a change of plan. Inspect the note and the next opening. Voice pacing and microphone behaviour need a live desktop voice session.
 
-## Verify the prototype
-
-From the checkout, run:
+Run the same checks as CI from the checkout. Install the development linter in a virtual environment.
 
 ```sh
+python3 -m pip install -r requirements-dev.txt
+python3 -m ruff check .
 python3 -m unittest discover -s tests -v
 ```
 
-The suite exercises the installed helper's command line using disposable learner folders. It covers Unicode, evidence validation, amendments, stale profile edits, conflicting retries, malformed history and write boundaries.
+The tests use disposable folders and invoke the learner-facing record commands. Use semantic commit subjects and explain the learner impact and verification in the body.
 
-To try the full loop yourself, ask for a train time, request a hint, then say “finish and save”. Open the note to check what it says about the hint. In a fresh chat, ask to continue and see whether Parlo gives you a different timetable to try. The automated checks and a fresh-context text lesson have been exercised. Voice pacing, captions and microphone behaviour depend on the desktop session.
-
-[Teaching protocol](skills/parlo/references/teaching.md) · [Task cards](skills/parlo/lessons/es) · [Provenance](skills/parlo/NOTICE.md) · [MIT licence](LICENSE) · [Design notes](prop.md)
+[Teaching protocol](skills/parlo/references/teaching.md) · [French card](skills/parlo/lessons/fr/arrange_plan.md) · [Spanish cards](skills/parlo/lessons/es) · [Provenance](skills/parlo/NOTICE.md) · [MIT licence](LICENSE) · [Original prototype design](prop.md)

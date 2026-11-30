@@ -139,6 +139,66 @@ class RecordsTest(unittest.TestCase):
         edited["interaction_preferences"]["pace"] = "normal"
         self.assertEqual(self.history()["profile"], edited)
 
+    def test_french_first_switch_and_return_from_disk(self):
+        self.root = self.root.parent / "first-visit"
+        self.root.mkdir()
+        french = dict(profile(), language="fr", variety="fr-FR", goals=["Coffee after work"],
+                      explanation_language="Português", interaction_preferences={"experience": "new"})
+        self.command("profile", "--expected", "new", data=french)
+        meetup = dict(session(), language="fr", variety="fr-FR", session_id="coffee",
+                      next_activity="Suggest a time after the next shift without an opening cue.")
+        meetup["observations"][0].update(task_id="arrange_plan", ability_id="propose_time",
+                                         variant_id="after_work", evidence_basis="typed_answer",
+                                         interaction_conditions=[], evidence="Suggested half past six after a cue.")
+        self.save(meetup)
+        original = (self.root / "sessions/coffee.md").read_bytes()
+
+        preview = json.loads(self.command("history", "--language", "es"))
+        self.assertEqual(preview["active_language"], "fr")
+        self.assertEqual(preview["saved_languages"], ["fr"])
+        self.assertEqual(preview["sessions"], [])
+        self.assertEqual(preview["profile"]["explanation_language"], "Português")
+        self.assertEqual(preview["profile"]["goals"], [])
+        self.assertEqual(self.history()["profile"], french)
+        revision = preview["profile_revision"]
+        self.command("profile", "--expected", revision, data={"language": "es"}, error="goal")
+        self.command("profile", "--expected", revision, data={"language": "es", "goals": ["Find a bus"]})
+        self.save(session())
+        self.assertEqual(self.history()["sessions"][0]["record"], session())
+        self.assertEqual(self.history()["profile"]["interaction_preferences"], {})
+        self.save(dict(meetup, session_id="other"), error="select the session language")
+
+        self.command("profile", "--expected", self.history()["profile_revision"], data={"language": "fr"})
+        self.assertEqual(self.history()["profile"], french)
+        self.assertEqual([entry["record"] for entry in self.history()["sessions"]], [meetup])
+        self.assertEqual((self.root / "sessions/coffee.md").read_bytes(), original)
+
+    def test_existing_spanish_profile_and_notes_survive_adding_french(self):
+        path = self.root / "profile.json"
+        path.write_text(json.dumps(profile(), ensure_ascii=False), encoding="utf-8")
+        legacy = path.read_bytes()
+        self.save(session())
+        note = self.root / "sessions/trip-1.md"
+        original = note.read_bytes()
+        preview = json.loads(self.command("history", "--language", "fr"))
+        self.assertEqual(path.read_bytes(), legacy)
+        self.command("profile", "--expected", preview["profile_revision"],
+                     data={"language": "fr", "goals": ["See a friend"], "explanation_language": "Deutsch"})
+        spanish = json.loads(self.command("history", "--language", "es"))
+        self.assertEqual(spanish["profile"], dict(profile(), explanation_language="Deutsch"))
+        self.assertEqual([item["record"] for item in spanish["sessions"]], [session()])
+        self.assertEqual(note.read_bytes(), original)
+
+        correction = dict(session(), language="fr", session_id="edit", observed_at="2026-12-01T10:00:00+01:00")
+        correction["observations"][0]["supersedes"] = {"session_id": "trip-1", "observation_id": "q"}
+        self.save(correction, error="reference crosses languages")
+        self.assertEqual(self.history()["sessions"], [])
+
+        path.unlink()
+        self.command("profile", "--expected", "new", data=profile(), error="repair missing profile.json")
+        self.assertFalse(path.exists())
+        self.assertEqual(note.read_bytes(), original)
+
     def test_malformed_profile_is_preserved(self):
         path = self.root / "profile.json"
         path.write_text("hand edit in progress")
@@ -167,10 +227,11 @@ class RecordsTest(unittest.TestCase):
         self.assertFalse(target.exists())
 
         original = self.root / "profile.json"
+        contents = original.read_bytes()
         original.rename(outside / "original")
         original.symlink_to(outside / "original")
         self.command("profile", "--expected", "new", data={}, error="plain file")
-        self.assertEqual(json.loads((outside / "original").read_text()), profile())
+        self.assertEqual((outside / "original").read_bytes(), contents)
 
     def test_unavailable_destination(self):
         directory = self.root / "sessions"
