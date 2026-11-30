@@ -20,9 +20,13 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
 
 For a spoken lesson, open your learner chat and select **Start voice chat** when available. Try **Sol with Low (Light) thinking effort** for everyday lessons. GPT-Live handles the spoken exchange, and the selected Codex task model handles requests in that task. You can ask “Which model should I use?” at any time. [Parlo’s guide to Sol, Luna, Astra and dictation](skills/parlo/references/onboarding.md#voice-and-model-choice) · [Desktop voice](https://learn.chatgpt.com/docs/features/voice)
 
+## A plan across lessons
+
+Ask **“What’s my plan?”** to hear what you’re working towards, where an earlier success will come in handy and what to try next. The first shared path builds towards arranging an outing. You might find out when the pool opens, propose a time and then handle a change of plan. The tutor uses each language’s own evidence to decide where to start. [Shared outing path](skills/parlo/references/path.md)
+
 ## What gets saved
 
-`profile.json` remembers your optional preferred name, selected target and explanation language. Each target has its own goals, variety and teaching preferences. Each “finish and save” writes a readable Markdown note in `sessions/` with what you managed, any hints and one thing to try next. Ask for unsaved practice whenever you prefer. Closing a chat abruptly can lose the open lesson.
+`profile.json` remembers your optional preferred name, selected target and explanation language. Each target has its own goals, variety and teaching preferences. Choose “remember as we go” to keep a readable lesson note in `sessions/` as useful evidence emerges. If the chat ends unexpectedly, open the same learner folder to pick up from the last saved attempt. “Finish and save” completes the note. You can also save only at the end, practise unsaved, or discard the current unfinished note. Existing learners keep finish-only saving until they choose otherwise.
 
 A learner who types « 18 h 30 ? » after a cue has made a workable suggestion. Next time Parlo can give them a different shift and let them choose the time unaided. A typed response supplies evidence about written interaction. Voice lessons record which audio, transcripts or captions were actually available.
 

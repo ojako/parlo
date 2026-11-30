@@ -9,6 +9,7 @@ import re
 import stat
 import sys
 import tempfile
+from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -179,7 +180,7 @@ def validate_session(session):
     common(session)
     identifier(session["session_id"], "session_id")
     observed_time(session)
-    one_of(session["session_status"], "session_status", "completed ended_early")
+    one_of(session["session_status"], "session_status", "completed ended_early in_progress")
     nonempty(session["tutor_version"], "tutor_version")
     nonempty(session["next_activity"], "next_activity")
     if session["learner_note"] is not None:
@@ -235,13 +236,17 @@ def read_profile(root):
 def read_note(path):
     safe_path(path)
     try:
-        content = path.read_text(encoding="utf-8")
+        raw = path.read_bytes()
+        content = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         block = re.fullmatch(r"```json\n(.*?)\n```(?:\n(.*))?", content, re.DOTALL)
         require(block, "begin the note with one fenced json block")
         session = parse_json(block[1])
         validate_session(session)
         require(path.stem == session["session_id"], "session_id disagrees with filename")
-        return session, (block[2] or "").strip()
+        entry = {"record": session, "note": (block[2] or "").strip()}
+        if session["session_status"] == "in_progress":
+            entry["revision"] = hashlib.sha256(raw).hexdigest()
+        return entry
     except ValueError as exc:
         raise ValueError(f"repair {path}: {exc}") from exc
 
@@ -253,9 +258,9 @@ def read_history(root, languages):
     notes = []
     for path in sorted(directory.iterdir()):
         if path.suffix == ".md":
-            session, note = read_note(path)
-            require(session["language"] in languages, f"repair missing profile.json language for {path}")
-            notes.append({"record": session, "note": note})
+            entry = read_note(path)
+            require(entry["record"]["language"] in languages, f"repair missing profile.json language for {path}")
+            notes.append(entry)
     notes.sort(key=lambda item: observed_time(item["record"]))
     validate_links([item["record"] for item in notes])
     return notes
@@ -265,7 +270,12 @@ def validate_links(sessions):
     by_id = {s["session_id"]: s for s in sessions}
     require(len(by_id) == len(sessions), "duplicate session ID")
     replaced = set()
+    open_languages = set()
     for session in sessions:
+        if session["session_status"] == "in_progress":
+            language = session["language"]
+            require(language not in open_languages, f"resume the existing in-progress {language} session first")
+            open_languages.add(language)
         for obs in session["observations"]:
             where = f"{session['session_id']}.md / {obs['observation_id']}"
             if "supersedes" in obs:
@@ -289,6 +299,7 @@ def earlier_target(by_id, session, obs, source_id, where):
     earlier = by_id.get(source_id)
     require(earlier is not None and observed_time(earlier) < observed_time(session),
             f"{where}: reference requires an earlier saved session")
+    require(earlier["session_status"] != "in_progress", f"{where}: finish the referenced session first")
     require(earlier["language"] == session["language"], f"{where}: reference crosses languages")
     require(earlier["variety"] == session["variety"], f"{where}: reference crosses varieties")
     candidates = [old for old in earlier["observations"]
@@ -337,33 +348,90 @@ def save_profile(root, patch, expected):
     return path
 
 
-def save_session(root, payload):
+def check_open_revision(entry, expected):
+    require(entry is not None and entry.get("revision") == expected,
+            "session changed: reread history before editing the in-progress session")
+
+
+def save_session(root, payload, expected="new", checkpoint=False):
     fields(payload, "record", "note")
     session = payload["record"]
     validate_session(session)
+    require((session["session_status"] == "in_progress") == checkpoint,
+            "use checkpoint for in_progress or session for completed or ended_early")
+    if checkpoint:
+        require(session["observations"], "a checkpoint needs an observation")
     note = payload.get("note", "")
     require(isinstance(note, str), "note must be text")
     directory = safe_path(root / "sessions", directory=True)
     path = safe_path(directory / (session["session_id"] + ".md"))
-    if path.exists():
-        require(read_note(path) == (session, note.strip()), f"conflict: existing session differs at {path}")
-        return path
+    existing = read_note(path) if path.exists() else None
+    if existing:
+        if "note" not in payload and expected != "new":
+            note = existing["note"]
+        if existing["record"] == session and existing["note"] == note.strip():
+            return path
+        require("revision" in existing, f"conflict: existing session differs at {path}")
+        check_open_revision(existing, expected)
+        previous = existing["record"]
+        for key in ("observed_at", "language", "variety"):
+            require(previous[key] == session[key], f"keep the in-progress session's {key}")
+        attempts = previous["observations"]
+        require(session["observations"][:len(attempts)] == attempts,
+                "preserve recorded observations and append fresh attempts")
+    else:
+        require(expected == "new", "session no longer exists: reread history")
     profile, _ = read_profile(root)
     require(profile is not None, "create profile.json before saving a session")
     require(session["language"] == profile["active_language"], "select the session language in the profile first")
     history = read_history(root, profile["languages"])
-    validate_links([entry["record"] for entry in history] + [session])
+    other_sessions = [entry["record"] for entry in history if entry["record"]["session_id"] != session["session_id"]]
+    validate_links(other_sessions + [session])
     directory.mkdir(mode=0o700, exist_ok=True)
 
     def check_destination():
         safe_path(directory, directory=True)
-        require(not safe_path(path).exists(), f"session appeared during save at {path}; retry")
+        if existing:
+            check_open_revision(read_note(path), expected)
+        else:
+            require(not safe_path(path).exists(), f"session appeared during save at {path}; retry")
 
     content = f"```json\n{render(session)}\n```\n"
     if note.strip():
         content += "\n" + note.strip() + "\n"
     atomic_write(path, content.encode("utf-8"), check_destination)
     return path
+
+
+def discard_checkpoint(root, session_id, expected):
+    identifier(session_id, "session_id")
+    directory = safe_path(root / "sessions", directory=True)
+    path = safe_path(directory / (session_id + ".md"))
+    profile, _ = read_profile(root)
+    require(profile is not None, "missing learner profile")
+    read_history(root, profile["languages"])  # Validate references before removal.
+    if path.exists():
+        entry = read_note(path)
+        require(entry["record"]["language"] == profile["active_language"], "select the session language first")
+        check_open_revision(entry, expected)
+        path.unlink()
+    return path
+
+
+@contextmanager
+def writer(root):
+    """Serialise POSIX helpers on the learner directory without leaving a lock file."""
+    if os.name != "posix":
+        yield  # The learner folder's single-writer contract applies on other hosts.
+        return
+    import fcntl
+
+    descriptor = os.open(root, os.O_RDONLY)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)
 
 
 def learner_history(root, language):
@@ -388,19 +456,29 @@ def main():
     history.add_argument("--language", choices=VARIETIES, help="preview this language without changing the selection")
     profile = commands.add_parser("profile", help="merge a JSON profile patch from stdin")
     profile.add_argument("--expected", required=True, help="profile revision from history, or new")
-    commands.add_parser("session", help="save a JSON {record, note?} object from stdin")
+    for name, help_text in (("session", "finish a lesson"), ("checkpoint", "save an in-progress lesson")):
+        command = commands.add_parser(name, help=help_text + " with JSON {record, note?} from stdin")
+        command.add_argument("--expected", default="new", help="in-progress revision from history, or new")
+    discard = commands.add_parser("discard", help="discard an in-progress lesson")
+    discard.add_argument("session_id")
+    discard.add_argument("--expected", required=True, help="in-progress revision from history")
     args = parser.parse_args()
     try:
         root = Path.cwd().resolve(strict=True)
         if args.command == "history":
             print(render(learner_history(root, args.language)))
-        else:
-            payload = parse_json(sys.stdin.buffer.read().decode("utf-8"))
+            return
+        payload = None if args.command == "discard" else parse_json(sys.stdin.buffer.read().decode("utf-8"))
+        with writer(root):
+            if args.command == "discard":
+                path = discard_checkpoint(root, args.session_id, args.expected)
+                print(f"Discarded {path}")
+                return
             if args.command == "profile":
                 path = save_profile(root, payload, args.expected)
             else:
-                path = save_session(root, payload)
-            print(f"Confirmed {path}")
+                path = save_session(root, payload, args.expected, checkpoint=args.command == "checkpoint")
+        print(f"Confirmed {path}")
     except (OSError, ValueError, RecursionError) as exc:
         parser.exit(1, f"Parlo could not confirm {args.command} in {Path.cwd()}: {exc}\n")
 

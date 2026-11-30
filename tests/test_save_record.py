@@ -85,6 +85,54 @@ class RecordsTest(unittest.TestCase):
         self.save(record)
         self.assertEqual(self.history()["sessions"][0]["record"], record)
 
+    def test_checkpoint_recovers_appends_and_finishes_once(self):
+        draft = dict(session(), session_status="in_progress")
+        payload = {"record": draft, "note": "First attempt"}
+        self.command("checkpoint", data=payload)
+        first = self.history()["sessions"][0]
+        revision = first["revision"]
+        self.assertEqual(first["record"], draft)
+        self.command("checkpoint", data=payload)  # Retry after an interrupted confirmation.
+        self.command("checkpoint", data={"record": dict(draft, session_id="parallel")}, error="resume")
+        self.command("checkpoint", "--expected", revision,
+                     data={"record": dict(draft, language="fr")}, error="keep the in-progress")
+        changed = dict(draft, next_activity="Check the Saturday return service.")
+        self.command("checkpoint", "--expected", revision, data={"record": changed})
+        self.command("session", "--expected", revision, data={"record": session()}, error="reread history")
+        self.command("discard", "trip-1", "--expected", revision, error="reread history")
+
+        revision = self.history()["sessions"][0]["revision"]
+        second_attempt = dict(draft["observations"][0], observation_id="second", teaching_support=[],
+                              evidence="Asked about the return train without the cue.")
+        self.command("checkpoint", "--expected", revision,
+                     data={"record": dict(changed, observations=[second_attempt])}, error="preserve recorded")
+        completed = dict(changed, session_status="completed", observations=[*draft["observations"], second_attempt])
+        self.command("session", "--expected", revision, data={"record": completed})
+        self.command("session", "--expected", revision, data={"record": completed})
+        self.command("checkpoint", "--expected", revision, data=payload, error="conflict")
+        self.command("discard", "trip-1", "--expected", revision, error="reread history")
+        self.assertEqual(self.history()["sessions"], [{"record": completed, "note": "First attempt"}])
+
+    def test_discard_only_affects_selected_open_session(self):
+        self.save(dict(session(), session_id="first"))
+        draft = dict(session(), session_status="in_progress")
+        self.command("checkpoint", data={"record": draft})
+        revision = self.history()["sessions"][-1]["revision"]
+        self.command("profile", "--expected", self.history()["profile_revision"],
+                     data={"language": "fr", "goals": ["See a friend"]})
+        self.assertEqual(self.history()["sessions"], [])
+        self.command("discard", "trip-1", "--expected", revision, error="select the session language")
+        french = dict(draft, session_id="cafe", language="fr", variety="fr-FR")
+        self.command("checkpoint", data={"record": french})
+        self.command("profile", "--expected", self.history()["profile_revision"], data={"language": "es"})
+        later = dict(session(), session_id="later", observed_at="2026-12-02T12:30:00+01:00")
+        later["observations"][0].update(attempt="delayed_probe", prior_session_id="trip-1")
+        self.save(later, error="finish the referenced")
+        self.command("discard", "trip-1", "--expected", revision)
+        self.command("discard", "trip-1", "--expected", revision)
+        self.assertEqual([n["record"]["session_id"] for n in self.history()["sessions"]], ["first"])
+        self.assertEqual(json.loads(self.command("history", "--language", "fr"))["sessions"][0]["record"], french)
+
     def test_invalid_evidence_is_rejected(self):
         for change in [
             {"evidence_quality": "uncertain"}, {"result": None},

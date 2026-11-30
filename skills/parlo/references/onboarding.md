@@ -2,7 +2,7 @@
 
 ## Choose where records live
 
-An empty learner folder is enough. Parlo creates the files. Show the actual local folder path and explain that `profile.json` holds preferences and `sessions/` holds readable lesson notes. Someone who wants unsaved practice can begin immediately without creating anything.
+An empty learner folder is enough. Parlo creates the files. Show the actual local folder path and explain that `profile.json` holds preferences and `sessions/` holds readable lesson notes. Explain as-you-go notes in the folder offer, for example “I can keep a note here as we practise so next time I’ll remember what you did and what hints helped. Would that suit you?” Offer saving only at the end or unsaved practice if they prefer. Store their choice with the profile. Someone who wants unsaved practice can begin immediately without creating anything.
 
 - In an empty project, or a dedicated learner folder with existing Parlo records, offer to use it. In an established learner folder a normal return goes directly to history. On a first visit, wait for the learner to choose the destination before writing.
 - If they are in the tutor checkout, an unrelated project or a chat with no selected folder, offer a personal folder such as `~/Parlo lessons` or one they already use. Never assume a project's `profile.json` belongs to Parlo. If a file might be an existing learner record, ask which folder they intend. Keep existing progress in place.

@@ -36,7 +36,7 @@ On disk, version 2 of `profile.json` stores `active_language` and a `languages` 
 
 ## Session
 
-Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.3.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
+Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.4.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
 
 Illustrative input for a learner who explicitly ended a lesson after one supported question:
 
@@ -48,7 +48,7 @@ Illustrative input for a learner who explicitly ended a lesson after one support
     "observed_at": "2026-11-29T17:10:00+01:00",
     "language": "es",
     "variety": "es-ES",
-    "tutor_version": "0.3.0",
+    "tutor_version": "0.4.0",
     "session_status": "ended_early",
     "observations": [{
       "observation_id": "o1",
@@ -73,12 +73,23 @@ Illustrative input for a learner who explicitly ended a lesson after one support
 }
 ```
 
+## During a lesson
+
+Use checkpoints when the learner chooses notes as they go. The same Markdown note holds the whole lesson. Provide the `{record, note?}` payload described above, including a useful `next_activity` in case the learner leaves now.
+
+1. At the first meaningful observation, use `checkpoint --expected new` with `session_status` set to `in_progress`. The first observation sets the lesson timestamp. Keep the same timestamp and ID for the rest of this note.
+2. At the next pause with new evidence, read the session entry’s `revision` from `history`. Use `checkpoint --expected <revision>` with the complete earlier observations followed by the new ones. A later attempt with less help is additional evidence. Refresh the next activity if the new attempt changes it.
+3. To finish, send the full record to `session --expected <revision>` with status `completed` or `ended_early`. To discard an unfinished lesson at the learner’s request, use `discard <session_id> --expected <revision>`. A switch or return on a later day can close the old record at its original time before starting a new dated lesson.
+4. After an interruption, read history. An `in_progress` entry is evidence from the unfinished lesson and can supply the next step. If an update reports a stale revision, reread the note and reconcile it before writing. Never count a checkpoint as a separate visit.
+
+For finish-only practice, send the complete record once using the existing session command. For wholly unsaved practice, keep evidence in chat.
+
 ## Field choices
 
 | Field | Contract |
 | --- | --- |
 | IDs | Lowercase ASCII letters, digits, underscores and hyphens, initial letter or digit, up to 80 characters. Observation IDs are unique within a session. Use the card's task, version, ability and variant. |
-| `session_status` | `completed` or `ended_early`. An early finish can have zero observations. Keep the real next activity and any learner comment. |
+| `session_status` | `in_progress` for a checkpoint, `completed` or `ended_early` for a closed session. An early finish can have zero observations. Keep the real next activity and any learner comment. |
 | `attempt` | `practice`, `immediate_probe` or `delayed_probe`. For a delayed probe include `prior_session_id` pointing to a relevant saved session on an earlier local day. The two actual timestamps preserve the elapsed interval. |
 | `result` | `achieved`, `partly_achieved`, `not_yet_achieved` or JSON null. |
 | `teaching_support` | A list. Empty means no teaching help on this attempt. Use `opening_cue`, `model`, `translation`, `visible_target_wording`, `tutor_completion`, or `other: <what happened>`. List all help that affected the named ability. |
