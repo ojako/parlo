@@ -20,6 +20,18 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
 
 For a spoken lesson, open your learner chat and select **Start voice chat** when available. Try **Sol with Low (Light) thinking effort** for everyday lessons. GPT-Live handles the spoken exchange, and the selected Codex task model handles requests in that task. You can ask “Which model should I use?” at any time. [Parlo’s guide to Sol, Luna, Astra and dictation](skills/parlo/references/onboarding.md#voice-and-model-choice) · [Desktop voice](https://learn.chatgpt.com/docs/features/voice)
 
+## Live progress dashboard
+
+Say **“Parlo, open my dashboard”** from a chat in your learner folder. Parlo starts a local server and opens the progress view in the in-app browser when available. Leave it open beside your voice lesson. With as-you-go notes, new evidence appears after a checkpoint. With finish-only notes it appears when you save.
+
+To start the same dashboard yourself, run this from your **learner folder**:
+
+```sh
+python3 "$HOME/.agents/skills/parlo/scripts/dashboard.py"
+```
+
+Open the local URL it prints. Press Ctrl-C in that terminal to stop it. The server listens on your computer’s loopback interface. It reads the same local profile and Markdown notes as the tutor. Viewing another language does not change the active lesson.
+
 ## A plan across lessons
 
 Ask **“What’s my plan?”** to hear what you’re working towards, where an earlier success will come in handy and what to try next. The first shared path builds towards arranging an outing. You might find out when the pool opens, propose a time and then handle a change of plan. The tutor uses each language’s own evidence to decide where to start. [Shared outing path](skills/parlo/references/path.md)
@@ -31,6 +43,10 @@ Ask **“What’s my plan?”** to hear what you’re working towards, where an 
 A learner who types « 18 h 30 ? » after a cue has made a workable suggestion. Next time Parlo can give them a different shift and let them choose the time unaided. A typed response supplies evidence about written interaction. Voice lessons record which audio, transcripts or captions were actually available.
 
 Use one active writing session per learner folder. The helper checks the profile revision and confirms atomic saves by reading them back. Earlier Spanish notes keep their original contents and paths. You can also ask the tutor to record a correction. The learner folder holds short learning notes. The host manages chat history and voice processing according to your account settings. [Record format](skills/parlo/references/records.md) · [Voice data controls](https://help.openai.com/en/articles/20001274-chatgpt-voice)
+
+## Check learner records
+
+From the learner folder run `python3 "$HOME/.agents/skills/parlo/scripts/save_record.py" lint`, or ask Parlo to **“check my records”**. It checks the profile, every session note and the references between visits. Failures identify the file and return a nonzero exit status. Lint is read-only, including for older profiles. The tutor checks the same record format when saving, and the dashboard checks it when reading.
 
 ## Improve a lesson
 

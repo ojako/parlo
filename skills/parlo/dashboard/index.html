@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Progress · Parlo</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to progress</a>
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Parlo</div>
+    <nav aria-label="Dashboard"><a href="#main">Overview</a><a href="#history">Lesson notes</a></nav>
+    <div class="status" role="status" id="status">Connecting</div>
+  </header>
+  <main id="main">
+    <div class="heading">
+      <div><h1 id="title">Your progress</h1><p id="goal" hidden></p></div>
+      <label class="picker">Language
+        <select id="language"><option value="">Current language</option><option value="es">Spanish</option><option value="fr">French</option></select>
+      </label>
+    </div>
+    <p class="notice" id="notice" hidden></p>
+    <div id="content" hidden>
+      <section class="next" aria-labelledby="next-title">
+        <div><h2 id="next-title">Next practice</h2><p id="next"></p><p id="open-lesson" hidden></p></div>
+        <div class="conversation" aria-hidden="true"><i></i><b></b></div>
+      </section>
+      <dl id="counts" class="counts"></dl>
+      <div class="columns">
+        <section class="panel strengths"><h2>Strengths to revisit</h2><ul id="strengths"></ul></section>
+        <section class="panel focus"><h2>Practice focus</h2><ul id="focus"></ul></section>
+      </div>
+      <section id="history" class="journal" aria-labelledby="history-title">
+        <h2 id="history-title">Lesson notes</h2><div id="lessons"></div>
+      </section>
+    </div>
+    <noscript>This local dashboard needs JavaScript to display your records. You can also read the Markdown notes in your learner folder.</noscript>
+  </main>
+</body>
+</html>

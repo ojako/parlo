@@ -129,6 +129,8 @@ def validate_profile(profile):
     for key, value in prefs.items():
         nonempty(key, "preference name")
         nonempty(value, key)
+    if "lesson_notes" in prefs:
+        one_of(prefs["lesson_notes"], "interaction_preferences.lesson_notes", "as_we_go at_finish")
 
 
 def validate_observation(obs):
@@ -188,8 +190,13 @@ def validate_session(session):
     observations = session["observations"]
     require(isinstance(observations, list), "observations must be a list")
     seen = set()
-    for obs in observations:
-        validate_observation(obs)
+    if session["session_status"] == "in_progress":
+        require(observations, "a checkpoint needs an observation")
+    for index, obs in enumerate(observations):
+        try:
+            validate_observation(obs)
+        except ValueError as exc:
+            raise ValueError(f"observations[{index}]: {exc}") from exc
         key = obs["observation_id"]
         require(key not in seen, f"duplicate observation_id {key}")
         seen.add(key)
@@ -203,7 +210,10 @@ def parse_json(raw):
             result[key] = value
         return result
 
-    return json.loads(raw, object_pairs_hook=unique)
+    def reject_constant(token):
+        raise ValueError(f"invalid JSON number: {token}")
+
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
 
 
 def render(data):
@@ -359,8 +369,6 @@ def save_session(root, payload, expected="new", checkpoint=False):
     validate_session(session)
     require((session["session_status"] == "in_progress") == checkpoint,
             "use checkpoint for in_progress or session for completed or ended_early")
-    if checkpoint:
-        require(session["observations"], "a checkpoint needs an observation")
     note = payload.get("note", "")
     require(isinstance(note, str), "note must be text")
     directory = safe_path(root / "sessions", directory=True)
@@ -434,6 +442,35 @@ def writer(root):
         os.close(descriptor)
 
 
+def lint_records(root):
+    """Collect file errors in one pass, then check relationships among readable records."""
+    errors = []
+    sessions = []
+    languages = None
+    try:
+        profile, _ = read_profile(root)
+        languages = profile["languages"] if profile else {}
+    except (ValueError, OSError, RecursionError) as exc:
+        errors.append(str(exc))
+    try:
+        directory = safe_path(root / "sessions", directory=True)
+        paths = sorted(path for path in directory.iterdir() if path.suffix == ".md") if directory.exists() else []
+        for path in paths:
+            try:
+                session = read_note(path)["record"]
+                if languages is not None:
+                    require(session["language"] in languages, f"{path}: language missing from profile.json")
+                sessions.append(session)
+            except (ValueError, OSError, RecursionError) as exc:
+                errors.append(str(exc))
+        validate_links(sessions)
+    except (ValueError, OSError, RecursionError) as exc:
+        errors.append(str(exc))
+    if errors:
+        raise ValueError("\n".join(errors))
+    return len(languages), len(sessions)
+
+
 def learner_history(root, language):
     profile, token = read_profile(root)
     languages = profile["languages"] if profile else {}
@@ -449,11 +486,59 @@ def learner_history(root, language):
     }
 
 
+def progress_summary(history):
+    """Project corrected evidence onto its original visit for the tutor and UI."""
+    slots = {}
+    events = []
+    recent_next_activity = None
+    for entry in history["sessions"]:
+        record = entry["record"]
+        observations = record["observations"]
+        if not observations or any("supersedes" not in obs for obs in observations):
+            recent_next_activity = record["next_activity"]
+        for observation in observations:
+            key = (record["session_id"], observation["observation_id"])
+            source = observation.get("supersedes")
+            if source:
+                index = slots[(source["session_id"], source["observation_id"])]
+                events[index]["observation"] = observation
+            else:
+                index = len(events)
+                events.append({
+                    "session_id": record["session_id"], "observed_at": record["observed_at"],
+                    "variety": record["variety"], "observation": observation,
+                })
+            slots[key] = index
+
+    abilities = {}
+    for event in events:
+        obs = event["observation"]
+        if obs["evidence_basis"] == "self_report":
+            continue
+        key = (event["variety"], obs["task_id"], obs["ability_id"])
+        ability = abilities.setdefault(key, {
+            "variety": event["variety"], "task_id": obs["task_id"], "ability_id": obs["ability_id"],
+            "latest": None, "latest_uncertain": None,
+        })
+        if obs["evidence_quality"] == "interpretable":
+            ability["latest"] = event
+            ability["latest_uncertain"] = None
+        else:
+            ability["latest_uncertain"] = event
+    return {
+        "active_language": history["active_language"], "saved_languages": history["saved_languages"],
+        "profile": history["profile"], "abilities": list(abilities.values()),
+        "recent_next_activity": recent_next_activity,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    history = commands.add_parser("history", help="read the selected language's profile and sessions")
-    history.add_argument("--language", choices=VARIETIES, help="preview this language without changing the selection")
+    commands.add_parser("lint", help="strictly validate learner files without modifying them")
+    for name, help_text in (("history", "read full lesson history"), ("progress", "read current ability evidence")):
+        command = commands.add_parser(name, help=help_text)
+        command.add_argument("--language", choices=VARIETIES, help="preview a language without switching")
     profile = commands.add_parser("profile", help="merge a JSON profile patch from stdin")
     profile.add_argument("--expected", required=True, help="profile revision from history, or new")
     for name, help_text in (("session", "finish a lesson"), ("checkpoint", "save an in-progress lesson")):
@@ -465,8 +550,13 @@ def main():
     args = parser.parse_args()
     try:
         root = Path.cwd().resolve(strict=True)
-        if args.command == "history":
-            print(render(learner_history(root, args.language)))
+        if args.command == "lint":
+            tracks, count = lint_records(root)
+            print(f"Records valid: {tracks} language track(s), {count} session note(s) in {root}")
+            return
+        if args.command in ("history", "progress"):
+            history = learner_history(root, args.language)
+            print(render(progress_summary(history) if args.command == "progress" else history))
             return
         payload = None if args.command == "discard" else parse_json(sys.stdin.buffer.read().decode("utf-8"))
         with writer(root):

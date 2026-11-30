@@ -1,6 +1,7 @@
 """Exercise the same stdin, working directory and files used by installed lessons."""
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -319,6 +320,53 @@ class RecordsTest(unittest.TestCase):
         self.save(correction)
         self.assertEqual([entry["record"] for entry in self.history()["sessions"]], [first, second, correction])
         self.save(dict(correction, session_id="amend-2"), error="already superseded")
+        summary = json.loads(self.command("progress"))
+        latest = summary["abilities"][0]["latest"]
+        self.assertEqual(latest["session_id"], "trip-2")
+        self.assertEqual(latest["observed_at"], second["observed_at"])
+        self.assertEqual(latest["observation"], obs)
+        self.assertNotIn("sessions", summary)
+        self.assertEqual(json.loads(self.command("progress", "--language", "fr"))["abilities"], [])
+
+        follow_up = session()
+        follow_up.update(session_id="unclear", observed_at="2026-12-05T15:00:00+01:00")
+        follow_up["observations"][0].update(evidence_quality="uncertain", result=None)
+        self.save(follow_up)
+        ability = json.loads(self.command("progress"))["abilities"][0]
+        self.assertEqual(ability["latest"], latest)
+        self.assertEqual(ability["latest_uncertain"]["session_id"], "unclear")
+
+    def test_published_record_examples_pass_lint(self):
+        examples = (HELPER.parents[1] / "references" / "records.md").read_text(encoding="utf-8")
+        learner, lesson = [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", examples, re.DOTALL)]
+        self.root = self.root.parent / "documented-learner"
+        self.root.mkdir()
+        self.command("profile", "--expected", "new", data=learner)
+        self.command("session", data=lesson)
+        self.assertIn("1 session note", self.command("lint"))
+
+    def test_lint_reports_multiple_files_and_checks_links_without_writes(self):
+        # A version 1 profile remains valid and is never migrated by lint.
+        legacy = json.dumps(profile()).encode()
+        (self.root / "profile.json").write_bytes(legacy)
+        self.save(session())
+        self.assertIn("1 session note", self.command("lint"))
+        note = self.root / "sessions/trip-1.md"
+        broken = note.read_text().replace('"attempt": "practice"', '"attempt": "unknown"')
+        note.write_text(broken)
+        other = self.root / "sessions/another.md"
+        other.write_text('```json\n{"bad":NaN}\n```\n')
+        result = subprocess.run([sys.executable, str(HELPER), "lint"], cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        for message in ("trip-1.md", "observations[0]", "another.md", "invalid JSON number"):
+            self.assertIn(message, result.stderr)
+        self.assertEqual(note.read_text(), broken)
+        self.assertEqual((self.root / "profile.json").read_bytes(), legacy)
+        other.unlink()
+        record = session()
+        record["observations"][0].update(attempt="delayed_probe", prior_session_id="missing")
+        note.write_text("```json\n" + json.dumps(record) + "\n```\n")
+        self.command("lint", error="reference requires an earlier saved session")
 
     def test_bad_references_and_same_day_delayed_probe(self):
         self.save(session())

@@ -2,6 +2,16 @@
 
 Run the installed `scripts/save_record.py` from the selected learner directory. The helper uses its current directory as its entire data root. Keep one active writer. Pass JSON as UTF-8 on standard input, using a quoted here-document with a delimiter absent from the payload if using a shell. Keep temporary payloads out of the checkout and lesson folder.
 
+## Check the data
+
+Run `lint` from the learner folder. It reads every supported profile and session format, checks observation fields and evidence rules, and verifies relationships between sessions, including corrections and delayed checks. Duplicate JSON keys, unknown fields and non-JSON numeric constants fail. Invalid notes produce file-level diagnostics and a nonzero exit status. An empty learner folder reports zero tracks and notes. Lint leaves all files as found.
+
+## Efficient reads
+
+Use `progress` for a compact, read-only summary of the active language, or `progress --language fr` to preview French. The tutor and dashboard use the same calculation. For each variety, task and ability it returns the latest interpretable observation and any more recent uncertain observation. Corrections take the place of their source at the original time. Self-reports remain in the lesson history. The suggested next activity comes from the latest learning visit. Use full `history` to inspect individual sessions, read checkpoint revisions or compare attempts across dates.
+
+The profile and Markdown sessions are the source of truth. The dashboard caches its response in memory and checks local file metadata for changes. A learner can back up, inspect or move their folder without synchronising another data store.
+
 ## Profile
 
 `history` returns the active language's profile and sessions in chronological order, the revision of the whole profile, and the active language code and the list of saved languages. `history --language fr` or `history --language es` previews a target without changing it. An empty folder returns a null profile. An existing learner trying a new language sees their shared explanation language and empty goals for the new target.

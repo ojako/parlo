@@ -1,0 +1,89 @@
+"""Serve real dashboard requests over a socket pair without opening a public port."""
+
+import importlib
+import json
+import socket
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPResponse
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from test_save_record import HELPER, profile, session
+
+with patch.object(sys, "path", [str(HELPER.parent), *sys.path]):
+    dashboard = importlib.import_module("dashboard")
+    records = importlib.import_module("save_record")
+
+
+class DashboardTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.server = SimpleNamespace(server_port=8123, views=dashboard.ProgressViews(self.root))
+
+    def request(self, path, *, host="127.0.0.1:8123", etag=None, method="GET"):
+        client, server = socket.socketpair()
+        with client, server, ThreadPoolExecutor(max_workers=1) as pool:
+            client.settimeout(5)
+            server.settimeout(5)
+            headers = f"Host: {host}\r\n"
+            if etag:
+                headers += f"If-None-Match: {etag}\r\n"
+            client.sendall(f"{method} {path} HTTP/1.0\r\n{headers}\r\n".encode("ascii"))
+            task = pool.submit(dashboard.DashboardRequest, server, ("127.0.0.1", 54321), self.server)
+            with HTTPResponse(client) as response:
+                response.begin()
+                body = response.read()
+                task.result()
+                return response.status, response.headers, body
+
+    def test_cached_language_view_refreshes_on_saves_and_manual_edits(self):
+        self.assertIsNone(json.loads(self.request("/api/progress")[2])["profile"])
+        self.assertEqual(list(self.root.iterdir()), [])
+        records.save_profile(self.root, profile(), "new")
+        record = session()
+        records.save_session(self.root, {"record": record})
+        with patch.object(dashboard, "learner_history", wraps=records.learner_history) as read:
+            status, headers, body = self.request("/api/progress?language=es")
+            self.assertEqual(status, 200)
+            view = json.loads(body)
+            self.assertEqual(view["sessions"][0]["record"], record)
+            self.assertEqual(view["abilities"][0]["latest"]["session_id"], record["session_id"])
+            self.assertEqual(view["recent_next_activity"], record["next_activity"])
+            status, _, body = self.request("/api/progress?language=es", etag=headers["ETag"])
+            self.assertEqual((status, body), (304, b""))
+            self.assertEqual(read.call_count, 1)
+
+            path = self.root / "sessions/trip-1.md"
+            path.write_text(path.read_text(encoding="utf-8") + "\nHandwritten note.\n", encoding="utf-8")
+            status, _, body = self.request("/api/progress?language=es", etag=headers["ETag"])
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)["sessions"][0]["note"], "Handwritten note.")
+            self.assertEqual(read.call_count, 2)
+
+        french = json.loads(self.request("/api/progress?language=fr")[2])
+        self.assertEqual(french["profile"]["language"], "fr")
+        self.assertEqual(french["active_language"], "es")
+        self.assertEqual(french["sessions"], [])
+        self.assertEqual(french["abilities"], [])
+        path.write_text("unreadable", encoding="utf-8")
+        self.assertEqual(self.request("/api/progress?language=es", etag=headers["ETag"])[0], 409)
+
+    def test_only_dashboard_assets_and_local_reads_are_served(self):
+        for route in ("/profile.json", "/sessions/trip-1.md", "/../SKILL.md"):
+            self.assertEqual(self.request(route)[0], 404)
+        for query in ("?language=de", "?language=fr&language=es", "?file=profile.json"):
+            self.assertEqual(self.request("/api/progress" + query)[0], 400)
+        self.assertEqual(self.request("/api/progress", host="other.example:8123")[0], 403)
+        self.assertEqual(self.request("/api/progress", method="POST")[0], 501)
+        for route, (name, mime) in dashboard.ASSETS.items():
+            status, headers, body = self.request(route)
+            self.assertEqual(status, 200, name)
+            self.assertEqual(headers.get_content_type(), mime)
+            self.assertIsNone(headers.get("Access-Control-Allow-Origin"))
+            self.assertEqual(body, (dashboard.ASSET_DIR / name).read_bytes())
