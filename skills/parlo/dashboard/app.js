@@ -55,17 +55,24 @@ function describeObservation(obs) {
   return item;
 }
 
-function addSummaryItem(list, event, day) {
+function addSummaryItem(list, event, day, expanded) {
   const obs = event.observation;
   const item = node("li");
-  const description = describeObservation(obs);
-  const nextStep = obs.review_on ? "Try again " + day(obs.review_on) : "Next practice";
-  description.append(node("p", nextStep + " · " + obs.next_action, "helper"));
-  item.append(description);
+  const detail = node("details");
+  detail.dataset.key = event.session_id + "/" + obs.observation_id;
+  detail.open = expanded.has(detail.dataset.key);
+  detail.append(node("summary", titleFor(obs)), node("p", [bases[obs.evidence_basis], resultFor(obs)].join(" · "), "meta"),
+    node("p", obs.evidence));
+  const nextStep = obs.review_on ? "Review " + day(obs.review_on) : "Try next";
+  detail.append(node("p", nextStep + " · " + obs.next_action, "helper"));
+  item.append(detail);
   list.append(item);
 }
 
-function fillSummaries(rows, day) {
+function fillSummaries(rows, day, sameTrack) {
+  const panel = byId("evidence");
+  const expanded = new Set(sameTrack ? Array.from(panel.querySelectorAll("details[open]"), el => el.dataset.key) : []);
+  const focused = sameTrack && panel.contains(document.activeElement) && document.activeElement.closest("details")?.dataset.key;
   const strengths = byId("strengths");
   const focus = byId("focus");
   strengths.replaceChildren();
@@ -76,10 +83,57 @@ function fillSummaries(rows, day) {
     const obs = event.observation;
     if (obs.evidence_basis === "self_report") continue;
     const achieved = obs.result === "achieved" && obs.evidence_quality === "interpretable";
-    addSummaryItem(achieved && !obs.teaching_support.length ? strengths : focus, event, day);
+    addSummaryItem(achieved && !obs.teaching_support.length ? strengths : focus, event, day, expanded);
   }
-  if (!strengths.children.length) strengths.append(node("li", "Skills you use successfully without a recorded hint will appear here.", "empty"));
-  if (!focus.children.length) focus.append(node("li", "When a lesson records a useful cue or something to try again, you’ll see it here.", "empty"));
+  strengths.parentElement.hidden = !strengths.children.length;
+  focus.parentElement.hidden = !focus.children.length;
+  panel.hidden = !strengths.children.length && !focus.children.length;
+  if (focused) {
+    for (const detail of panel.querySelectorAll("details")) {
+      if (detail.dataset.key === focused) detail.querySelector("summary").focus({ preventScroll: true });
+    }
+  }
+}
+
+function showCourse(course, sameTrack, hasGoal) {
+  const list = byId("timeline");
+  const note = byId("course-note");
+  list.replaceChildren();
+  const toggle = byId("preview-toggle");
+  const foldPreview = course?.mode === "preview" && hasGoal;
+  if (!foldPreview || !sameTrack || toggle.hidden) {
+    list.hidden = foldPreview;
+    toggle.setAttribute("aria-expanded", String(!foldPreview));
+  }
+  toggle.hidden = !foldPreview;
+  toggle.textContent = list.hidden ? "Explore milestones" : "Hide milestones";
+  const labels = { selected: "Your course", suggested: "Suggested course", preview: "Course preview" };
+  byId("course-label").textContent = labels[course?.mode] || "Course path";
+  byId("course-title").textContent = course?.title || "Explore a learning path";
+  note.textContent = course && course.mode !== "selected" ? "To choose this path, tell Parlo “Let’s follow this course.”"
+    : course ? "" : "Ask Parlo what you can work towards in your next lesson.";
+  note.hidden = !note.textContent;
+  if (!course) return;
+  const statuses = { demonstrated: "Demonstrated", practised: "Practised", upcoming: "Upcoming" };
+  for (const [index, step] of course.milestones.entries()) {
+    const item = node("li", null, "milestone " + step.status);
+    const current = course.next_index === index && course.mode !== "preview";
+    if (current) item.setAttribute("aria-current", "step");
+    const stop = node("span", step.status === "demonstrated" ? "✓" : "", "stop");
+    stop.setAttribute("aria-hidden", "true");
+    const body = node("div", null, "step-text");
+    const heading = node("div", null, "step-heading");
+    heading.append(node("h3", step.title));
+    if (current) heading.append(node("span", "Suggested next", "current-label"));
+    body.append(heading, node("p", step.description));
+    if (step.status !== "upcoming" || (!current && course.mode !== "preview")) {
+      const label = statuses[step.status];
+      const statusText = step.detail && !step.detail.startsWith(label) ? label + " · " + step.detail : step.detail || label;
+      body.append(node("span", statusText, "step-status"));
+    }
+    item.append(stop, body);
+    list.append(item);
+  }
 }
 
 function amendmentOnly(record) {
@@ -105,7 +159,7 @@ function showLessons(notes, date, sameTrack) {
   for (const { record } of notes.slice().reverse()) {
     const detail = node("details", null, "lesson");
     detail.dataset.session = record.session_id;
-    detail.open = sameTrack && oldDetails.length ? expanded.has(record.session_id) : !lessons.children.length;
+    detail.open = sameTrack && expanded.has(record.session_id);
     const summary = node("summary", date(record.observed_at));
     let status = { in_progress: "Unfinished lesson", completed: "Completed", ended_early: "Finished early" }[record.session_status];
     if (amendmentOnly(record)) status = "Amendment";
@@ -142,29 +196,23 @@ function render(history) {
   byId("title").textContent = title;
   const goals = profile?.goals || [];
   byId("goal").hidden = !goals.length;
-  byId("goal").textContent = "Working towards · " + goals.join(" · ");
+  byId("goal").textContent = "Your goal · " + goals.join(" · ");
   const activeName = languageNames[history.active_language];
   picker.options[0].textContent = activeName ? "Current · " + activeName : "Current language";
   byId("next").textContent = nextActivity || (goals.length
     ? "Start a conversation about your goal." : "Choose something you’d like to do" + (name ? " in " + name : " in French or Spanish") + ".");
-  const openLesson = sessions.find(({ record }) => record.session_status === "in_progress");
+  const visits = sessions.filter(({ record }) => !amendmentOnly(record));
+  const latestVisit = visits[visits.length - 1]?.record;
+  const openLesson = visits.find(({ record }) => record.session_status === "in_progress");
+  const continuing = openLesson && openLesson.record === latestVisit;
+  byId("next-title").textContent = continuing ? "Resume your lesson" : nextActivity ? "From your last lesson" : "Start a lesson";
   byId("open-lesson").hidden = !openLesson;
   if (openLesson) {
     byId("open-lesson").textContent = "Unfinished lesson · " + date(openLesson.record.observed_at) + ". Ask Parlo to pick up here.";
   }
-  const visits = sessions.filter(({ record }) => !amendmentOnly(record));
-  const stats = [
-    [visits.length === 1 ? "lesson recorded" : "lessons recorded", visits.length],
-    [history.abilities.length === 1 ? "ability observed" : "abilities observed", history.abilities.length],
-  ];
-  const counts = byId("counts");
-  counts.replaceChildren();
-  for (const [label, value] of stats) {
-    const pair = node("div");
-    pair.append(node("dt", label), node("dd", value));
-    counts.append(pair);
-  }
-  fillSummaries(history.abilities, day);
+  byId("counts").textContent = visits.length + (visits.length === 1 ? " lesson recorded" : " lessons recorded");
+  showCourse(history.course, displayedTrack === track, goals.length > 0);
+  fillSummaries(history.abilities, day, displayedTrack === track);
   showLessons(sessions, date, displayedTrack === track);
   displayedTrack = track;
   byId("content").hidden = false;
@@ -207,6 +255,12 @@ async function refresh() {
   }
 }
 
+byId("preview-toggle").addEventListener("click", event => {
+  const list = byId("timeline");
+  list.hidden = !list.hidden;
+  event.currentTarget.setAttribute("aria-expanded", String(!list.hidden));
+  event.currentTarget.textContent = list.hidden ? "Explore milestones" : "Hide milestones";
+});
 picker.addEventListener("change", () => {
   etag = "";
   byId("content").hidden = true;

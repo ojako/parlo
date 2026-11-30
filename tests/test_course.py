@@ -1,0 +1,79 @@
+"""The outing timeline uses the tutor's corrected, per-variety evidence."""
+
+import importlib
+import sys
+import unittest
+from unittest.mock import patch
+
+from test_save_record import HELPER, profile, session
+
+with patch.object(sys, "path", [str(HELPER.parent), *sys.path]):
+    records = importlib.import_module("save_record")
+
+
+def observation(task, skill, **changes):
+    return {
+        **session()["observations"][0], "observation_id": skill, "task_id": task, "ability_id": skill,
+        "attempt": "immediate_probe", "teaching_support": [], "evidence_basis": "typed_answer", **changes,
+    }
+
+
+def view(learner, *notes):
+    history = {"profile": learner, "sessions": [{"record": note} for note in notes],
+               "active_language": "es", "saved_languages": ["es", "fr"]}
+    return records.progress_summary(history)["course"]
+
+
+class CourseTest(unittest.TestCase):
+    def test_preview_and_selection_are_independent_of_goal_wording(self):
+        self.assertIsNone(view(None)["next_index"])
+        learner = dict(profile(), goals=["Arrange an outing"])
+        self.assertEqual(view(learner)["mode"], "preview")
+        learner.update(goals=["Retrouver mes amis"], interaction_preferences={"course": "outing"})
+        path = view(learner)
+        self.assertEqual(path["mode"], "selected")
+        self.assertEqual(path["next_index"], 0)
+
+    def test_changed_checks_and_support_determine_next_step(self):
+        note = dict(session(), observations=[
+            observation("arrange_plan", "propose_time"),
+            observation("arrange_plan", "agree_new_time", teaching_support=["model"]),
+            observation("obtain_details", "ask_for_detail"),
+        ])
+        path = view(profile(), note)
+        self.assertEqual(path["mode"], "suggested")
+        self.assertEqual([step["status"] for step in path["milestones"]],
+                         ["demonstrated", "practised", "practised", "upcoming"])
+        self.assertIn("written", path["milestones"][0]["detail"])
+        self.assertIsNone(view(dict(profile(), interaction_preferences={"course": "none"}), note)["next_index"])
+        note["observations"].append(observation("obtain_details", "identify_detail"))
+        self.assertEqual(view(profile(), note)["next_index"], 2)
+        note["observations"][1]["teaching_support"] = []
+        self.assertEqual(view(profile(), note)["next_index"], 3)
+        note["observations"].append(observation("arrange_outing", "coordinate_outing"))
+        self.assertIsNone(view(profile(), note)["next_index"])
+
+    def test_french_venue_uses_its_own_evidence_and_corrections(self):
+        learner = dict(profile(), language="fr", variety="fr-FR", interaction_preferences={"course": "outing"})
+        note = dict(session(), language="fr", variety="fr-FR", observations=[
+            observation("explore_venue", "ask_for_detail"), observation("explore_venue", "identify_detail"),
+        ])
+        correction = dict(note, session_id="correction", observations=[observation(
+            "explore_venue", "identify_detail", result=None, evidence_quality="uncertain",
+            supersedes={"session_id": note["session_id"], "observation_id": "identify_detail"},
+        )])
+        self.assertEqual(view(learner, note)["milestones"][1]["status"], "demonstrated")
+        self.assertEqual(view(learner, note, correction)["milestones"][1]["status"], "practised")
+        self.assertEqual(view(learner, session())["milestones"][1]["status"], "upcoming")
+
+    def test_imitation_and_self_report_are_distinguished_from_probes(self):
+        note = dict(session(), observations=[
+            observation("arrange_plan", "propose_time", attempt="practice"),
+            observation("arrange_plan", "agree_new_time", attempt="practice", evidence_basis="self_report"),
+            observation("repair_understanding", "initiate_repair"),
+            observation("repair_understanding", "confirm_detail"),
+        ])
+        path = view(profile(), note)
+        self.assertEqual(path["milestones"][0]["status"], "practised")
+        self.assertEqual(path["milestones"][2]["status"], "upcoming")
+        self.assertEqual(path["milestones"][1]["status"], "upcoming")

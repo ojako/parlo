@@ -56,7 +56,7 @@ Open the local URL it prints. Press Ctrl-C in that terminal to stop it. The serv
 
 ## A plan across lessons
 
-Ask **“What’s my plan?”** to hear what you’re working towards, where an earlier success will come in handy and what to try next. The first shared path builds towards arranging an outing. You might find out when the pool opens, propose a time and then handle a change of plan. The tutor uses each language’s own evidence to decide where to start. [Shared outing path](skills/parlo/references/path.md)
+Open the dashboard to see the four-stop course timeline, or say **“Let’s follow the outing course”** to select it in your current language. You can inspect a milestone, revisit an earlier step or continue with a different goal. Ask **“What’s my plan?”** to hear what you’re working towards, where an earlier success will come in handy and what to try next. The first shared path builds towards arranging an outing. You might find out when the pool opens, propose a time and then handle a change of plan. The tutor uses each language’s own evidence to decide where to start. [Shared outing path](skills/parlo/references/path.md)
 
 ## What gets saved
 

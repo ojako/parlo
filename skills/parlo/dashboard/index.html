@@ -11,30 +11,44 @@
 <body>
   <a class="skip" href="#main">Skip to progress</a>
   <header class="topbar">
-    <div class="brand"><span class="mark" aria-hidden="true"></span>Parlo</div>
-    <nav aria-label="Dashboard"><a href="#main">Overview</a><a href="#history">Lesson notes</a></nav>
-    <div class="status" role="status" id="status">Connecting</div>
+    <div class="bar-inner">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>Parlo</div>
+      <nav aria-label="Dashboard"><a href="#course">Course path</a><a href="#history">Lesson notes</a></nav>
+      <span class="status" role="status" id="status">Connecting</span>
+    </div>
   </header>
   <main id="main">
-    <div class="heading">
+    <header class="heading">
       <div><h1 id="title">Your progress</h1><p id="goal" hidden></p></div>
       <label class="picker">Language
         <select id="language"><option value="">Current language</option><option value="es">Spanish</option><option value="fr">French</option></select>
       </label>
-    </div>
-    <p class="notice" id="notice" hidden></p>
+    </header>
+    <p class="notice" id="notice" role="alert" hidden></p>
     <div id="content" hidden>
-      <section class="next" aria-labelledby="next-title">
-        <div><h2 id="next-title">Next practice</h2><p id="next"></p><p id="open-lesson" hidden></p></div>
-        <div class="conversation" aria-hidden="true"><i></i><b></b></div>
-      </section>
-      <dl id="counts" class="counts"></dl>
-      <div class="columns">
-        <section class="panel strengths"><h2>Strengths to revisit</h2><ul id="strengths"></ul></section>
-        <section class="panel focus"><h2>Practice focus</h2><ul id="focus"></ul></section>
+      <div class="overview">
+        <section id="course" class="course" aria-labelledby="course-title">
+          <p class="label" id="course-label">Course path</p>
+          <h2 id="course-title"></h2>
+          <p id="course-note" class="muted" hidden></p>
+          <button type="button" class="preview-toggle" id="preview-toggle" aria-controls="timeline" aria-expanded="false" hidden>Explore milestones</button>
+          <ol id="timeline" class="timeline" role="list"></ol>
+        </section>
+        <div class="sidebar">
+          <section class="next" aria-labelledby="next-title">
+            <h2 class="label" id="next-title">Next practice</h2>
+            <p id="next"></p><p id="open-lesson" hidden></p>
+          </section>
+          <section id="evidence" class="evidence" aria-labelledby="skills-title">
+            <h2 id="skills-title">Skills in practice</h2>
+            <section><h3>Strengths to revisit</h3><ul id="strengths"></ul></section>
+            <section><h3>Practice focus</h3><ul id="focus"></ul></section>
+          </section>
+        </div>
       </div>
       <section id="history" class="journal" aria-labelledby="history-title">
-        <h2 id="history-title">Lesson notes</h2><div id="lessons"></div>
+        <div class="journal-heading"><h2 id="history-title">Lesson notes</h2><p id="counts"></p></div>
+        <div id="lessons"></div>
       </section>
     </div>
     <noscript>This local dashboard needs JavaScript to display your records. You can also read the Markdown notes in your learner folder.</noscript>

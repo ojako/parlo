@@ -50,7 +50,7 @@ The dashboard reads saved evidence, including unfinished notes, and refreshes on
 
 ## Show the plan
 
-“What’s my plan?” is a read-only request. Follow the [shared outing path](references/path.md) for a related goal. For another goal, use the same pattern to explain the destination, one useful next challenge, and an ability to bring back later. On a lesson visit, offer a choice informed by evidence from this target language.
+“What’s my plan?” and “show me the course” are read-only requests. The `course` field in `progress` supplies the same four milestones, practice evidence and suggested next stop as the visual dashboard. When the learner asks to follow the outing course, set the current language’s `interaction_preferences.course` to `outing` with the profile command. If this is a new track, set up its goal first. “Leave the course” sets the same preference to `none` and preserves their lessons. During unsaved practice, apply the choice in conversation. Follow the [shared outing path](references/path.md) for a related goal. For another goal, use the same pattern to explain the destination, one useful next challenge, and an ability to bring back later. On a lesson visit, offer a choice informed by evidence from this target language.
 
 ## Choose a task
 

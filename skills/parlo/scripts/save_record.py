@@ -14,6 +14,7 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from course import course_view
 from data_location import data_location
 
 SHARED = "learner_id explanation_language time_zone"
@@ -538,11 +539,13 @@ def progress_summary(history):
             ability["latest_uncertain"] = None
         else:
             ability["latest_uncertain"] = event
-    return {
+    summary = {
         "active_language": history["active_language"], "saved_languages": history["saved_languages"],
         "profile": history["profile"], "abilities": list(abilities.values()),
         "recent_next_activity": recent_next_activity,
     }
+    summary["course"] = course_view(history, summary)
+    return summary
 
 
 def main():

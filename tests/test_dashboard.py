@@ -43,9 +43,13 @@ class DashboardTest(unittest.TestCase):
                 return response.status, response.headers, body
 
     def test_cached_language_view_refreshes_on_saves_and_manual_edits(self):
-        self.assertIsNone(json.loads(self.request("/api/progress")[2])["profile"])
+        empty = json.loads(self.request("/api/progress")[2])
+        self.assertIsNone(empty["profile"])
+        self.assertEqual(empty["course"]["mode"], "preview")
         self.assertEqual(list(self.root.iterdir()), [])
-        records.save_profile(self.root, profile(), "new")
+        learner = profile()
+        learner["interaction_preferences"]["course"] = "outing"
+        records.save_profile(self.root, learner, "new")
         record = session()
         records.save_session(self.root, {"record": record})
         with patch.object(dashboard, "learner_history", wraps=records.learner_history) as read:
@@ -55,6 +59,7 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(view["sessions"][0]["record"], record)
             self.assertEqual(view["abilities"][0]["latest"]["session_id"], record["session_id"])
             self.assertEqual(view["recent_next_activity"], record["next_activity"])
+            self.assertEqual(view["course"]["mode"], "selected")
             status, _, body = self.request("/api/progress?language=es", etag=headers["ETag"])
             self.assertEqual((status, body), (304, b""))
             self.assertEqual(read.call_count, 1)
@@ -71,6 +76,7 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(french["active_language"], "es")
         self.assertEqual(french["sessions"], [])
         self.assertEqual(french["abilities"], [])
+        self.assertEqual(french["course"]["mode"], "preview")
         path.write_text("unreadable", encoding="utf-8")
         self.assertEqual(self.request("/api/progress?language=es", etag=headers["ETag"])[0], 409)
 

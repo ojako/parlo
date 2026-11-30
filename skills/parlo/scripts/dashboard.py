@@ -55,8 +55,7 @@ class ProgressViews:
             if language not in self.views:
                 history = learner_history(self.root, language)
                 summary = progress_summary(history)
-                history["abilities"] = summary["abilities"]
-                history["recent_next_activity"] = summary["recent_next_activity"]
+                history.update(summary)
                 data = render(history).encode("utf-8")
                 etag = '"' + hashlib.sha256(data).hexdigest() + '"'
                 self.views[language] = (data, etag)
