@@ -8,6 +8,18 @@ An empty learner folder is enough. Parlo creates the files. Show the actual loca
 - If they are in the tutor checkout, an unrelated project or a chat with no selected folder, offer a personal folder such as `~/Parlo lessons` or one they already use. Never assume a project's `profile.json` belongs to Parlo. If a file might be an existing learner record, ask which folder they intend. Keep existing progress in place.
 - If the learner chooses a new folder, create it if the host permits. If it is outside the workspace, guide them to create or open that folder as their Codex project and send `$parlo` there. They can start unsaved in this chat if they prefer. Once the location is known, run history there before saving anything. On return, opening the same folder is how a fresh chat finds them.
 
+## Voice and model choice
+
+For a spoken role-play, choose **Start voice chat** in the lesson or **Start new voice chat** in a new chat, where available. Choose a voice you find easy to understand. Dictation is useful when you want to speak an answer, check the text and send it. GPT-Live powers the spoken conversation. In an existing Codex task, the selected task model carries out requests. [Desktop voice guide](https://learn.chatgpt.com/docs/features/voice)
+
+When asked which task model or thinking effort to use, suggest what fits the lesson and the learner’s available picker options.
+
+- **Sol with Low (Light) effort** is Parlo’s suggested starting point for everyday lessons. A short exchange still needs judgment when the learner gives an unexpected but valid answer.
+- **Luna** is worth trying for a familiar, repeatable drill. OpenAI recommends starting Luna on **High**. A learner curious about lower effort can compare the same drill and check whether Luna still accepts alternative answers.
+- **Astra** is an option for a tricky written question, such as comparing two plausible corrections across several lesson notes. Start at the model’s default effort. For an ordinary recap, stay with the lesson settings.
+
+These are suggested starting points. Parlo has no live timing benchmark for these combinations. If the learner wants slower Spanish or French, invite them to say “speak more slowly” or “pause after each question.” [OpenAI model and effort guide](https://learn.chatgpt.com/docs/models#choosing-a-model)
+
 ## Get to know the learner
 
 Use the language they addressed you in. Ask one small decision at a time and reuse anything supplied. If the welcome already offered a folder, use the learner’s answer and continue with the next missing choice.

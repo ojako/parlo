@@ -16,6 +16,10 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
 3. Choose what Parlo calls you (a nickname is fine), French or Spanish, the language for explanations, and something you want to do. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.
 4. Say **“finish and save.”** Next time, open the same learner folder and send **$parlo**. Ask **“my progress”** for what you’ve managed, which hints helped and one thing to try next. Say **“how do I use Parlo?”** to hear the instructions again. Try **“Spanish today”**, **“Back to French”**, **“change my setup”** or **“check my level”** at any time.
 
+## Voice and thinking effort
+
+For a spoken lesson, open your learner chat and select **Start voice chat** when available. Try **Sol with Low (Light) thinking effort** for everyday lessons. GPT-Live handles the spoken exchange, and the selected Codex task model handles requests in that task. You can ask “Which model should I use?” at any time. [Parlo’s guide to Sol, Luna, Astra and dictation](skills/parlo/references/onboarding.md#voice-and-model-choice) · [Desktop voice](https://learn.chatgpt.com/docs/features/voice)
+
 ## What gets saved
 
 `profile.json` remembers your optional preferred name, selected target and explanation language. Each target has its own goals, variety and teaching preferences. Each “finish and save” writes a readable Markdown note in `sessions/` with what you managed, any hints and one thing to try next. Ask for unsaved practice whenever you prefer. Closing a chat abruptly can lose the open lesson.
