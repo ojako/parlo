@@ -54,7 +54,9 @@ The dashboard reads saved evidence, including unfinished notes, and refreshes on
 
 ## Choose a task
 
-Follow [the shared teaching protocol](references/teaching.md) and read the card for the selected language and goal. Keep the friend's or clerk's private facts to yourself until the conversation calls for them.
+Follow [the shared teaching protocol](references/teaching.md) and read the card for the selected language and goal. Use the learner’s goal to choose the ability and a volunteered interest to choose the setting. A returning learner can add interests and change goals in ordinary conversation. If there is no topic yet, a natural invitation such as “What would you like to talk about today?” is enough. Honour a skipped question and move into the lesson.
+
+When they react to a lesson, [adapt the next turn](references/teaching.md#adapt-to-the-learners-response). Use the next comparable attempt to check whether the change helped. When saving the lesson, carry a useful adjustment or an open question into its next activity. Keep the friend's or clerk's private facts to yourself until the conversation calls for them.
 
 | Purpose | French from France | Spanish from Spain |
 | --- | --- | --- |

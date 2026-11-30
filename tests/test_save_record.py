@@ -236,6 +236,34 @@ class RecordsTest(unittest.TestCase):
         self.assertNotIn("display_name", self.history()["profile"])
         self.assertEqual(json.loads(self.command("history", "--language", "es"))["profile"], profile())
 
+    def test_clear_one_preference_without_affecting_others(self):
+        revision = self.history()["profile_revision"]
+        self.command("profile", "--expected", revision, data={"interaction_preferences": {"pace": None}})
+        self.assertEqual(self.history()["profile"]["interaction_preferences"], {"correction": "at pauses"})
+        path = self.root / "profile.json"
+        damaged = json.loads(path.read_text())
+        damaged["languages"]["es"]["interaction_preferences"]["pace"] = None
+        path.write_text(json.dumps(damaged))
+        self.command("lint", error="pace needs non-empty text")
+
+    def test_shared_interests_survive_switch_and_rename_and_can_be_cleared(self):
+        interests = ["café hopping", "sailing"]
+        self.command("profile", "--expected", self.history()["profile_revision"], data={"interests": interests})
+        self.command("profile", "--expected", self.history()["profile_revision"],
+                     data={"language": "fr", "goals": ["Meet a friend"], "display_name": "Luz"})
+        french = self.history()
+        self.assertEqual(french["profile"]["interests"], interests)
+        self.assertEqual(french["profile"]["goals"], ["Meet a friend"])
+        self.command("profile", "--expected", french["profile_revision"], data={"language": "es"})
+        spanish = self.history()
+        self.assertEqual(spanish["profile"], dict(profile(), interests=interests, display_name="Luz"))
+        revision = spanish["profile_revision"]
+        for invalid in (None, "sailing", ["   "], [42]):
+            with self.subTest(invalid=invalid):
+                self.command("profile", "--expected", revision, data={"interests": invalid}, error="interests")
+        self.command("profile", "--expected", revision, data={"interests": []})
+        self.assertEqual(json.loads(self.command("history", "--language", "fr"))["profile"]["interests"], [])
+
     def test_existing_spanish_profile_and_notes_survive_adding_french(self):
         path = self.root / "profile.json"
         path.write_text(json.dumps(profile(), ensure_ascii=False), encoding="utf-8")

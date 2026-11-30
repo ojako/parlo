@@ -353,7 +353,13 @@ def save_profile(root, patch, expected):
     preferences = merged["interaction_preferences"]
     merged.update(patch)
     if isinstance(patch.get("interaction_preferences"), dict):
-        merged["interaction_preferences"] = {**preferences, **patch["interaction_preferences"]}
+        for key, value in patch["interaction_preferences"].items():
+            nonempty(key, "preference name")
+            if value is None:
+                preferences.pop(key, None)
+            else:
+                preferences[key] = value
+        merged["interaction_preferences"] = preferences
     validate_profile(merged)
     document = profile_document(merged, profile["languages"] if profile else {})
     path = root / "profile.json"

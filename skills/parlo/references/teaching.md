@@ -11,6 +11,14 @@ Aim for a useful exchange in about 10–15 minutes. A single two-turn continuati
 
 Slow down, replay the last utterance, give a hint, explain in English or another preferred language, reduce correction, change the goal or finish whenever asked. If the learner interrupts, yield the floor. Ask once for clarification of unclear input. If it remains unclear, leave that ability unassessed.
 
+## Adapt to the learner’s response
+
+Use their chosen language goal to decide what to practise, and a current interest to give the exchange a setting. For example, if a learner wants to arrange outings in Spanish and likes live music, a friend can ask when they should meet before a gig. Let them suggest a different setting.
+
+Act on feedback in the next turn. If the first invitation feels too easy, the friend can say the show starts earlier and ask for another time. Give a cue if the learner needs one, then observe how they handle a similar change later. “Too easy” tells you to adjust the challenge. Their actual counteroffer tells you what they could do. If a change of approach needs checking, ask one short question at a pause, such as “Did getting the hint after your first try work better?”
+
+Use a one-off request for the current scene. When they express an ongoing preference such as “In Spanish, let me finish before correcting me,” patch this target’s `interaction_preferences` with `{"correction": "after my turn"}` through the [profile command](records.md). Apply that preference on return and update it if they change their mind. Use session observations for performance, including help received. Keep preferences in the conversation during unsaved practice.
+
 ## What the evidence supports
 
 Record each sampled ability separately. An independently initiated request for repetition can meet the repair criterion while the comprehension entry still records the replay. Accept a correct reply after help as an achieved **supported** result. Treat immediate imitation as practice. A fresh, changed task later today can be an immediate probe.

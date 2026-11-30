@@ -16,6 +16,12 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
 3. Choose what Parlo calls you (a nickname is fine), French or Spanish, the language for explanations, and something you want to do. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.
 4. Say **“finish and save.”** Next time, open the same project and send **$parlo**. Ask **“my progress”** for what you’ve managed, which hints helped and one thing to try next. Say **“how do I use Parlo?”** to hear the instructions again. Try **“Spanish today”**, **“Back to French”**, **“change my setup”** or **“check my level”** at any time.
 
+## Make the lessons yours
+
+Tell Parlo where you’d like to use the language and, if you want, what interests you. For example, **“I want to use Spanish to make plans with neighbours. I like live music. Give me a chance to answer before offering a hint.”** Parlo can turn the next invitation into arranging a concert. If you say it feels too easy, the friend can change the meeting time and let you negotiate.
+
+You can ask Parlo to remember or remove an interest, change a language goal, or adjust how it gives feedback. Remembered interests can inspire lessons across languages. Goals, teaching preferences and evidence of ability stay with the language you practised.
+
 ## Choose where records live
 
 By default, Parlo stores your profile and lesson notes in the project folder you opened. To use a separate folder, say **“Keep my Parlo records in ~/Parlo lessons”**, or create that folder and add the following setting to the project’s `.env` file.

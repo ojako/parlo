@@ -23,6 +23,7 @@ To remember a first choice, send a profile like this to `profile --expected new`
   "schema_version": 1,
   "learner_id": "learner-01",
   "display_name": "Sol",
+  "interests": ["live music"],
   "language": "es",
   "variety": "es-ES",
   "goals": ["Use buses and trains"],
@@ -33,6 +34,8 @@ To remember a first choice, send a profile like this to `profile --expected new`
 ```
 
 The preferred name is optional and shared across languages. Omit it when skipped. A patch such as `{"display_name":"Luz"}` changes it and `{"display_name":null}` removes it. Keep the internal learner ID stable.
+
+The optional shared `interests` list contains short topics the learner wants remembered. Send the complete revised list when adding or removing a topic, or `{"interests":[]}` to clear it. Keep the learner’s purpose in the target’s `goals`. Persistent feedback about how to teach belongs in that target’s `interaction_preferences`, for example `{"interaction_preferences":{"hints":"wait for my first try"}}`. A patch value of null removes that individual preference.
 
 Send subsequent choices to `profile --expected <profile_revision>` with only the changed fields. For example:
 
