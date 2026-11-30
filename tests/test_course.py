@@ -19,8 +19,9 @@ def observation(task, skill, **changes):
 
 
 def view(learner, *notes):
+    language = learner["language"] if learner else None
     history = {"profile": learner, "sessions": [{"record": note} for note in notes],
-               "active_language": "es", "saved_languages": ["es", "fr"]}
+               "active_language": language, "saved_languages": [language] if language else []}
     return records.progress_summary(history)["course"]
 
 
@@ -65,6 +66,17 @@ class CourseTest(unittest.TestCase):
         self.assertEqual(view(learner, note)["milestones"][1]["status"], "demonstrated")
         self.assertEqual(view(learner, note, correction)["milestones"][1]["status"], "practised")
         self.assertEqual(view(learner, session())["milestones"][1]["status"], "upcoming")
+
+    def test_all_milestones_accept_shared_criteria_in_a_language_without_cards(self):
+        learner = dict(profile(), language="ja", variety="ja", interaction_preferences={"course": "outing"})
+        note = dict(session(), language="ja", variety="ja", observations=[
+            observation("arrange_plan", "propose_time"),
+            observation("obtain_details", "ask_for_detail"), observation("obtain_details", "identify_detail"),
+            observation("arrange_plan", "agree_new_time"), observation("arrange_outing", "coordinate_outing"),
+        ])
+        path = view(learner, note)
+        self.assertEqual([step["status"] for step in path["milestones"]], ["demonstrated"] * 4)
+        self.assertIsNone(path["next_index"])
 
     def test_imitation_and_self_report_are_distinguished_from_probes(self):
         note = dict(session(), observations=[

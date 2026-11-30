@@ -1,4 +1,4 @@
 interface:
   display_name: "Parlo"
-  short_description: "Set up or resume your French or Spanish lessons"
+  short_description: "Practise a conversation in the language you choose"
   default_prompt: "Use $parlo to get me started or pick up where I left off."

@@ -7,13 +7,11 @@ OUTING = (
     ("Put it together", "Find out a venue detail and use it to settle a plan with your friend."),
 )
 
-VENUE = {
-    "es": (
-        ("obtain_details", ("ask_for_detail", "identify_detail")),
-        ("check_exception", ("formulate_exception_question", "identify_exception_time")),
-    ),
-    "fr": (("explore_venue", ("ask_for_detail", "identify_detail")),),
-}
+VENUE = (
+    ("obtain_details", ("ask_for_detail", "identify_detail")),
+    ("check_exception", ("formulate_exception_question", "identify_exception_time")),
+    ("explore_venue", ("ask_for_detail", "identify_detail")),  # Earlier venue lessons.
+)
 
 BASIS = {
     "typed_answer": "a written exchange",
@@ -59,7 +57,6 @@ def milestone_result(routes, abilities):
 
 def course_view(history, summary):
     profile = history["profile"] or {}
-    language = profile.get("language")
     variety = profile.get("variety")
     abilities = {
         (row["task_id"], row["ability_id"]): row for row in summary["abilities"]
@@ -74,7 +71,7 @@ def course_view(history, summary):
 
     routes = (
         (("arrange_plan", ("propose_time",)),),
-        VENUE.get(language, ()),
+        VENUE,
         (("arrange_plan", ("agree_new_time",)),),
         (("arrange_outing", ("coordinate_outing",)),),
     )

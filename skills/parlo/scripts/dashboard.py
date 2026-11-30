@@ -9,7 +9,13 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 from data_location import data_location
-from save_record import VARIETIES, learner_history, progress_summary, render, safe_path
+from save_record import (
+    learner_history,
+    progress_summary,
+    render,
+    safe_path,
+    validate_language,
+)
 
 ASSET_DIR = Path(__file__).resolve().parents[1] / "dashboard"
 ASSETS = {
@@ -52,14 +58,15 @@ class ProgressViews:
             if files != self.files:
                 self.views.clear()
                 self.files = files
-            if language not in self.views:
-                history = learner_history(self.root, language)
-                summary = progress_summary(history)
-                history.update(summary)
-                data = render(history).encode("utf-8")
-                etag = '"' + hashlib.sha256(data).hexdigest() + '"'
+            if language in self.views:
+                return self.views[language]
+            history = learner_history(self.root, language)
+            history.update(progress_summary(history))
+            data = render(history).encode("utf-8")
+            etag = '"' + hashlib.sha256(data).hexdigest() + '"'
+            if language is None or language in history["saved_languages"]:
                 self.views[language] = (data, etag)
-            return self.views[language]
+            return data, etag
 
 
 class DashboardRequest(BaseHTTPRequestHandler):
@@ -107,10 +114,11 @@ class DashboardRequest(BaseHTTPRequestHandler):
             language = None
             if parameters:
                 key, language = parameters[0]
-                if key != "language" or language not in VARIETIES:
-                    raise ValueError("invalid language")
+                if key != "language":
+                    raise ValueError("invalid parameter")
+                validate_language(language)
         except ValueError:
-            self.reply(400, b'{"error":"Choose language fr or es."}', "application/json")
+            self.reply(400, b'{"error":"Use one lowercase two- or three-letter language code."}', "application/json")
             return
         try:
             body, etag = self.server.views.get(language)

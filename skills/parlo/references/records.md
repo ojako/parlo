@@ -16,9 +16,9 @@ The profile and Markdown sessions are the source of truth. The dashboard caches 
 
 ## Profile
 
-`history` returns the active language's profile and sessions in chronological order, the revision of the whole profile, and the active language code and the list of saved languages. `history --language fr` or `history --language es` previews a target without changing it. An empty folder returns a null profile. An existing learner trying a new language sees their shared explanation language and empty goals for the new target.
+`history` returns the active language's profile and sessions in chronological order, the revision of the whole profile, the active language code and the list of saved languages. `history --language ja`, for example, previews Japanese without changing the active target. An empty folder returns a null profile. An existing learner trying a new language sees their shared explanation language and empty goals for the new target.
 
-To remember a first choice, send a profile like this to `profile --expected new`. Use the learner's actual choices. The CLI accepts the same version 1 profile fields for either language.
+To remember a first choice, send a profile like this to `profile --expected new`. Use the learner's actual choices. Use the standard lowercase primary language code as the track key, such as `ja` for Japanese, `pt` for Portuguese or `yue` for Cantonese. Use the usual two-letter code where one exists. The helper checks the two- or three-letter format. Put any chosen region or script in `variety`, for example `pt-BR` or `zh-Hant`. A new track without a chosen variety defaults to its primary code. Use the profile’s saved variety on its lesson notes so that the course can find the relevant evidence.
 
 ```json
 {
@@ -41,9 +41,9 @@ The optional shared `interests` list contains short topics the learner wants rem
 
 Send subsequent choices to `profile --expected <profile_revision>` with only the changed fields. For example:
 
-- First French goal while Spanish is active — `{"language":"fr","goals":["Meet a friend after my shift"]}`. A new track defaults to fr-FR or es-ES.
+- First Japanese goal while Spanish is active — `{"language":"ja","goals":["Order the breakfast I want at a café"]}`.
 - Return to saved Spanish — `{"language":"es"}`. This restores that track's goals, variety and teaching preferences.
-- Change coaching for either language — `{"explanation_language":"Português"}`. The learner ID, time zone and explanation language are shared.
+- Change the coaching language — `{"explanation_language":"Português"}`. The learner ID, time zone and explanation language are shared.
 
 Use the revision from the latest history read. Individual preference keys merge within a target. Send the intended list when changing goals. Read again after a stale edit and preserve the learner's changes. Save any current lesson in its original target before selecting another. If a note fails after a profile update, identify which write succeeded and retain the note payload.
 
@@ -51,7 +51,7 @@ On disk, version 2 of `profile.json` stores `active_language` and a `languages` 
 
 ## Session
 
-Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.4.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
+Generate one ID for the lesson (for example, a lowercase UUID). Retain it, the timestamp and the exact payload on retries. Use the actual observation time with its numeric UTC offset and tutor version `0.5.0` for this build. Pass `{"record": {...}, "note": "optional short human context"}` to `session`. The helper creates `sessions/<session_id>.md` with authoritative fenced JSON first, followed by the optional prose. The human can edit these files. Conflicting saves leave the earlier file intact.
 
 Illustrative input for a learner who explicitly ended a lesson after one supported question:
 
@@ -63,7 +63,7 @@ Illustrative input for a learner who explicitly ended a lesson after one support
     "observed_at": "2026-11-29T17:10:00+01:00",
     "language": "es",
     "variety": "es-ES",
-    "tutor_version": "0.4.0",
+    "tutor_version": "0.5.0",
     "session_status": "ended_early",
     "observations": [{
       "observation_id": "o1",
@@ -104,7 +104,7 @@ For finish-only practice, send the complete record once using the existing sessi
 
 | Field | Contract |
 | --- | --- |
-| IDs | Lowercase ASCII letters, digits, underscores and hyphens, initial letter or digit, up to 80 characters. Observation IDs are unique within a session. Use the card's task, version, ability and variant. |
+| IDs | Lowercase ASCII letters, digits, underscores and hyphens, initial letter or digit, up to 80 characters. Observation IDs are unique within a session. Reuse the [outing path](path.md) or matching worked example’s task and ability IDs when observing the same skill. For a new task, choose descriptive IDs and start at task version `1`. Reuse them on a comparable return and change the variant ID for a new situation. |
 | `session_status` | `in_progress` for a checkpoint, `completed` or `ended_early` for a closed session. An early finish can have zero observations. Keep the real next activity and any learner comment. |
 | `attempt` | `practice`, `immediate_probe` or `delayed_probe`. For a delayed probe include `prior_session_id` pointing to a relevant saved session on an earlier local day. The two actual timestamps preserve the elapsed interval. |
 | `result` | `achieved`, `partly_achieved`, `not_yet_achieved` or JSON null. |

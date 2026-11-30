@@ -77,13 +77,22 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(french["sessions"], [])
         self.assertEqual(french["abilities"], [])
         self.assertEqual(french["course"]["mode"], "preview")
+        records.save_profile(self.root, {"language": "ar", "goals": ["طلب القهوة"]}, french["profile_revision"])
+        arabic = json.loads(self.request("/api/progress")[2])
+        self.assertEqual(arabic["active_language"], "ar")
+        self.assertCountEqual(arabic["saved_languages"], ["es", "ar"])
+        self.assertEqual(arabic["profile"]["goals"], ["طلب القهوة"])
+        spanish = json.loads(self.request("/api/progress?language=es")[2])
+        self.assertEqual(spanish["active_language"], "ar")
+        self.assertEqual(spanish["sessions"][0]["record"], record)
+        self.assertEqual(self.request("/api/progress?language=yue")[0], 200)
         path.write_text("unreadable", encoding="utf-8")
         self.assertEqual(self.request("/api/progress?language=es", etag=headers["ETag"])[0], 409)
 
     def test_only_dashboard_assets_and_local_reads_are_served(self):
         for route in ("/profile.json", "/sessions/trip-1.md", "/../SKILL.md"):
             self.assertEqual(self.request(route)[0], 404)
-        for query in ("?language=de", "?language=fr&language=es", "?file=profile.json"):
+        for query in ("?language=../de", "?language=", "?language=fr&language=es", "?file=profile.json"):
             self.assertEqual(self.request("/api/progress" + query)[0], 400)
         self.assertEqual(self.request("/api/progress", host="other.example:8123")[0], 403)
         self.assertEqual(self.request("/api/progress", method="POST")[0], 501)

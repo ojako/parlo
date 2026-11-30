@@ -20,8 +20,8 @@
   <main id="main">
     <header class="heading">
       <div><h1 id="title">Your progress</h1><p id="goal" hidden></p></div>
-      <label class="picker">Language
-        <select id="language"><option value="">Current language</option><option value="es">Spanish</option><option value="fr">French</option></select>
+      <label class="picker" hidden>Language
+        <select id="language"><option value="">Current language</option></select>
       </label>
     </header>
     <p class="notice" id="notice" role="alert" hidden></p>
@@ -37,11 +37,11 @@
         <div class="sidebar">
           <section class="next" aria-labelledby="next-title">
             <h2 class="label" id="next-title">Next practice</h2>
-            <p id="next"></p><p id="open-lesson" hidden></p>
+            <p id="next" dir="auto"></p><p id="open-lesson" hidden></p>
           </section>
           <section id="evidence" class="evidence" aria-labelledby="skills-title">
             <h2 id="skills-title">Practice priorities</h2>
-            <section id="requested-focus" hidden><h3>Your requested focus</h3><p></p></section>
+            <section id="requested-focus" hidden><h3>Your requested focus</h3><p dir="auto"></p></section>
             <section><h3>Strengths to revisit</h3><ul id="strengths"></ul></section>
             <section><h3>Parlo suggests practising</h3><ul id="focus"></ul></section>
           </section>

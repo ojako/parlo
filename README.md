@@ -1,6 +1,8 @@
 # Parlo
 
-Practise a conversation you want to have. Arrange coffee with a friend in **French from France**, or use **Spanish from Spain** to order breakfast, ask about a train, check a timetable exception, clarify what you heard, talk about your day or make plans. Parlo plays the other person and remembers a useful next step for each language.
+Choose a language and a conversation you want to have. Order breakfast in Japanese, ask about a train in Italian or arrange coffee with a friend in French. Parlo plays the other person, responds to what you actually say and remembers a useful next step for each language.
+
+Parlo uses one teaching approach and a shared course structure across languages. Codex creates the dialogue for your goal, variety and setting. French and Spanish have additional worked examples. You can start a lesson in another language straight away. The quality of language and voice practice depends on the model and voice mode available to you.
 
 Use text or your desktop session's available voice mode. The lesson uses your existing Codex model and voice access. The local helper needs Python 3.9+ with system time-zone data. There are no API keys, extra speech services or runtime packages to install. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Desktop voice](https://learn.chatgpt.com/docs/features/voice)
 
@@ -13,7 +15,7 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
    ```
 
 2. Open a fresh Codex chat and select **$parlo**. Parlo introduces itself and offers setup or a return to your saved lessons. It can help you choose a local learner folder. You can create an empty folder such as `~/Parlo lessons` and open it as your Codex project, use an existing learner folder, or practise without saving.
-3. Choose what Parlo calls you (a nickname is fine), French or Spanish, the language for explanations, and something you want to do. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.
+3. Tell Parlo which language you want to practise, which language you prefer for explanations, and something you want to do. You can give a preferred name or skip it. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.
 4. Say **“finish and save.”** Next time, open the same project and send **$parlo**. Ask **“my progress”** for what you’ve managed, which hints helped and one thing to try next. Say **“how do I use Parlo?”** to hear the instructions again. Try **“Spanish today”**, **“Back to French”**, **“change my setup”** or **“check my level”** at any time.
 
 ## Make the lessons yours
@@ -54,7 +56,7 @@ To start the same dashboard yourself, run this from your **project folder**.
 python3 "$HOME/.agents/skills/parlo/scripts/dashboard.py"
 ```
 
-Open the local URL it prints. Press Ctrl-C in that terminal to stop it. The server listens on your computer’s loopback interface. It reads the same local profile and Markdown notes as the tutor. You can browse either language while continuing the active lesson. Restart the dashboard after changing the storage setting so it follows the newly selected folder.
+Open the local URL it prints. Press Ctrl-C in that terminal to stop it. The server listens on your computer’s loopback interface. It reads the same local profile and Markdown notes as the tutor. You can browse any saved language while continuing the active lesson. Restart the dashboard after changing the storage setting so it follows the newly selected folder.
 
 ## A plan across lessons
 

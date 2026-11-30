@@ -1,4 +1,4 @@
-const languageNames = { es: "Spanish", fr: "French" };
+const languageNames = new Intl.DisplayNames("en", { type: "language" });
 const abilities = {
   coordinate_outing: "Coordinate an outing",
   propose_time: "Suggest a time", agree_new_time: "Agree on a new time",
@@ -23,9 +23,24 @@ let request;
 let timer;
 let displayedTrack = null;
 
+function showLanguages(saved, active) {
+  const selected = picker.value;
+  const currentLabel = active ? "Current · " + languageNames.of(active) : "Current language";
+  const codes = new Set(saved);
+  if (selected) codes.add(selected);
+  const tracks = Array.from(codes, code => new Option(languageNames.of(code), code));
+  tracks.sort((a, b) => a.text.localeCompare(b.text, "en"));
+  picker.replaceChildren(new Option(currentLabel, ""), ...tracks);
+  picker.value = selected;
+  picker.parentElement.hidden = tracks.length < 2 && !selected;
+}
+
 function node(tag, value, className) {
   const el = document.createElement(tag);
-  if (value != null) el.textContent = value;
+  if (value != null) {
+    el.textContent = value;
+    el.dir = "auto";
+  }
   if (className) el.className = className;
   return el;
 }
@@ -235,8 +250,9 @@ function showProfile(profile, languageName) {
   container.append(node("p", "Tell Parlo “Focus on…” to set or change your practice priority.", "helper"));
 }
 
-function showVocabulary(words, date, sameTrack) {
+function showVocabulary(words, date, track) {
   const container = byId("words");
+  const sameTrack = displayedTrack === track;
   const expanded = new Set(sameTrack ? Array.from(container.querySelectorAll("details[open]"), el => el.dataset.key) : []);
   const focused = sameTrack && container.contains(document.activeElement) && document.activeElement.closest("details")?.dataset.key;
   container.replaceChildren();
@@ -261,7 +277,7 @@ function showVocabulary(words, date, sameTrack) {
     detail.open = expanded.has(detail.dataset.key);
     const summary = node("summary");
     const term = node("strong", word.term);
-    term.lang = word.variety;
+    term.lang = track;
     summary.append(term, " ");
     if (word.meaning) summary.append(node("span", word.meaning, "word-meaning"), " ");
     summary.append(node("span", word.count + (word.count === 1 ? " attempt" : " attempts"), "word-count"));
@@ -282,7 +298,7 @@ function showVocabulary(words, date, sameTrack) {
 function render(history) {
   const { profile, sessions, recent_next_activity: nextActivity } = history;
   const track = picker.value || history.active_language || "";
-  const name = languageNames[track];
+  const name = track && languageNames.of(track);
   const day = value => new Intl.DateTimeFormat(undefined, {
     day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
   }).format(new Date(value + "T12:00:00Z"));
@@ -295,10 +311,10 @@ function render(history) {
   const goals = profile?.goals || [];
   byId("goal").hidden = !goals.length;
   byId("goal").textContent = "Your goal · " + goals.join(" · ");
-  const activeName = languageNames[history.active_language];
-  picker.options[0].textContent = activeName ? "Current · " + activeName : "Current language";
-  byId("next").textContent = nextActivity || (goals.length
-    ? "Start a conversation about your goal." : "Choose something you’d like to do" + (name ? " in " + name : " in French or Spanish") + ".");
+  showLanguages(history.saved_languages, history.active_language);
+  const firstStep = name ? "Choose something you’d like to do in " + name + "."
+    : "Tell Parlo which language you’d like to practise and what you’d like to do.";
+  byId("next").textContent = nextActivity || (goals.length ? "Start a conversation about your goal." : firstStep);
   const visits = sessions.filter(({ record }) => !amendmentOnly(record));
   const latestVisit = visits[visits.length - 1]?.record;
   const openLesson = visits.find(({ record }) => record.session_status === "in_progress");
@@ -311,7 +327,7 @@ function render(history) {
   byId("counts").textContent = visits.length + (visits.length === 1 ? " lesson recorded" : " lessons recorded");
   showCourse(history.course, displayedTrack === track, goals.length > 0);
   fillSummaries(history.abilities, day, date, profile?.interaction_preferences.practice_focus, displayedTrack === track);
-  showVocabulary(history.vocabulary || [], date, displayedTrack === track);
+  showVocabulary(history.vocabulary || [], date, track);
   showProfile(profile, name);
   showLessons(sessions, date, displayedTrack === track);
   displayedTrack = track;
@@ -365,7 +381,7 @@ picker.addEventListener("change", () => {
   etag = "";
   byId("content").hidden = true;
   byId("goal").hidden = true;
-  byId("title").textContent = (languageNames[picker.value] || "Your") + " progress";
+  byId("title").textContent = (picker.value ? languageNames.of(picker.value) : "Your") + " progress";
   status("Loading", "loading");
   refresh();
 });

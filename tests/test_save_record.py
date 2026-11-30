@@ -124,7 +124,7 @@ class RecordsTest(unittest.TestCase):
         self.command("checkpoint", data={"record": draft})
         revision = self.history()["sessions"][-1]["revision"]
         self.command("profile", "--expected", self.history()["profile_revision"],
-                     data={"language": "fr", "goals": ["See a friend"]})
+                     data={"language": "fr", "variety": "fr-FR", "goals": ["See a friend"]})
         self.assertEqual(self.history()["sessions"], [])
         self.command("discard", "trip-1", "--expected", revision, error="select the session language")
         french = dict(draft, session_id="cafe", language="fr", variety="fr-FR")
@@ -215,7 +215,7 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(self.history()["profile"], french)
         revision = preview["profile_revision"]
         self.command("profile", "--expected", revision, data={"language": "es"}, error="goal")
-        self.command("profile", "--expected", revision, data={"language": "es", "goals": ["Find a bus"]})
+        self.command("profile", "--expected", revision, data={"language": "es", "variety": "es-ES", "goals": ["Find a bus"]})
         self.save(session())
         self.assertEqual(self.history()["sessions"][0]["record"], session())
         self.assertEqual(self.history()["profile"]["interaction_preferences"], {})
@@ -225,6 +225,43 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(self.history()["profile"], french)
         self.assertEqual([entry["record"] for entry in self.history()["sessions"]], [meetup])
         self.assertEqual((self.root / "sessions/coffee.md").read_bytes(), original)
+
+    def test_new_language_tracks_save_native_script_and_keep_their_own_progress(self):
+        self.root = self.root.parent / "new-learner"
+        self.root.mkdir()
+        self.command("progress", "--language", "../ja", error="language code")
+        self.assertIsNone(json.loads(self.command("progress", "--language", "ja"))["profile"])
+        japanese = dict(profile(), language="ja", goals=["Arrange a ramen lunch"])
+        del japanese["variety"]
+        self.command("profile", "--expected", "new", data=japanese)
+        self.assertEqual(self.history()["profile"]["variety"], "ja")
+        lunch = dict(session(), session_id="lunch", language="ja", variety="ja", next_activity="Try a new time.")
+        lunch["observations"][0].update(
+            task_id="arrange_plan", ability_id="propose_time", evidence="Suggested noon in writing.",
+            evidence_basis="typed_answer", terms=[{"term": "正午", "meaning": "noon"}],
+        )
+        self.save(lunch)
+
+        cantonese = {"language": "yue", "variety": "yue-Hant-HK", "goals": ["Visit a market"]}
+        self.command("profile", "--expected", self.history()["profile_revision"], data=cantonese)
+        market = json.loads(self.command("progress"))
+        self.assertEqual(market["profile"]["variety"], "yue-Hant-HK")
+        self.assertEqual(market["vocabulary"], [])
+        lunch_progress = json.loads(self.command("progress", "--language", "ja"))
+        self.assertEqual(lunch_progress["active_language"], "yue")
+        self.assertEqual([word["term"] for word in lunch_progress["vocabulary"]], ["正午"])
+        self.command("profile", "--expected", self.history()["profile_revision"], data={"language": "ja"})
+        self.assertEqual([entry["record"] for entry in self.history()["sessions"]], [lunch])
+        self.assertIn("2 language track(s), 1 session note(s)", self.command("lint"))
+
+    def test_language_codes_are_strict_on_read_and_write(self):
+        original = self.history()
+        for invalid in ("ES", "pt-BR", "../es", "日", "abcd", ""):
+            with self.subTest(language=invalid):
+                self.command("history", "--language", invalid, error="language code")
+                self.command("profile", "--expected", original["profile_revision"],
+                             data={"language": invalid, "goals": ["Order lunch"]}, error="language code")
+        self.assertEqual(self.history(), original)
 
     def test_optional_name_shared_across_tracks(self):
         french = {"language": "fr", "goals": ["Arrange coffee"], "display_name": "Zoë 李"}

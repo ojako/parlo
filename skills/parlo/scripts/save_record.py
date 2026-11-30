@@ -22,7 +22,6 @@ SHARED = "learner_id explanation_language time_zone"
 OPTIONAL_SHARED = "display_name interests"
 TRACK = "variety goals interaction_preferences"
 PROFILE = f"schema_version language {SHARED} {TRACK}"
-VARIETIES = {"es": "es-ES", "fr": "fr-FR"}
 SESSION = "schema_version session_id observed_at language variety tutor_version session_status observations next_activity learner_note"
 OBSERVATION = (
     "observation_id task_id task_version variant_id ability_id attempt result teaching_support "
@@ -69,7 +68,8 @@ def common(data):
 
 
 def validate_language(language):
-    require(isinstance(language, str) and language in VARIETIES, "language must be es or fr")
+    require(isinstance(language, str) and re.fullmatch(r"[a-z]{2,3}", language),
+            "language needs a lowercase two- or three-letter language code, such as ja or yue")
 
 
 def pick(obj, names):
@@ -88,7 +88,7 @@ def shared_settings(profile):
 def lesson_profile(document, language):
     """Project one language into the original CLI profile shape."""
     track = document["languages"].get(language, {
-        "variety": VARIETIES[language], "goals": [], "interaction_preferences": {},
+        "variety": language, "goals": [], "interaction_preferences": {},
     })
     return {"schema_version": 1, "language": language, **shared_settings(document), **track}
 
@@ -369,7 +369,7 @@ def save_profile(root, patch, expected):
     language = patch.get("language", profile["active_language"] if profile else None)
     validate_language(language)
     merged = lesson_profile(profile, language) if profile else {
-        "schema_version": 1, "language": language, "variety": VARIETIES[language], "interaction_preferences": {},
+        "schema_version": 1, "language": language, "variety": language, "interaction_preferences": {},
     }
     preferences = merged["interaction_preferences"]
     merged.update(patch)
@@ -506,6 +506,8 @@ def lint_records(root):
 
 
 def learner_history(root, language):
+    if language is not None:
+        validate_language(language)
     profile, token = read_profile(root)
     languages = profile["languages"] if profile else {}
     notes = read_history(root, languages)
@@ -597,7 +599,7 @@ def main():
     commands.add_parser("lint", help="strictly validate learner files without modifying them")
     for name, help_text in (("history", "read full lesson history"), ("progress", "read current ability evidence")):
         command = commands.add_parser(name, help=help_text)
-        command.add_argument("--language", choices=VARIETIES, help="preview a language without switching")
+        command.add_argument("--language", metavar="CODE", help="preview a language without switching (e.g. ja)")
     profile = commands.add_parser("profile", help="merge a JSON profile patch from stdin")
     profile.add_argument("--expected", required=True, help="profile revision from history, or new")
     for name, help_text in (("session", "finish a lesson"), ("checkpoint", "save an in-progress lesson")):
