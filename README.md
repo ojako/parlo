@@ -14,7 +14,7 @@ Use text or your desktop session's available voice mode. The lesson uses your ex
    python3 scripts/install.py
    ```
 
-   The installer copies the skill to `~/.agents/skills/parlo`. On upgrade from the original French or Spanish bundle, it moves the old `lessons/` folder, including any custom lessons inside it, to `~/.agents/parlo-backups/` and prints the exact location.
+   The installer copies the skill to `~/.agents/skills/parlo`. If you are developing Parlo, run `python3 scripts/install.py --link` instead: it links that folder to this checkout, so Codex always uses your latest files, and moves any previous copy to `~/.agents/parlo-backups/`. Running the plain command again switches back to a copy. On upgrade from the original French or Spanish bundle, it moves the old `lessons/` folder, including any custom lessons inside it, to `~/.agents/parlo-backups/` and prints the exact location.
 
 2. Open a fresh Codex chat and select **$parlo**. Parlo introduces itself and offers setup or a return to your saved lessons. It can help you choose a local learner folder. You can create an empty folder such as `~/Parlo lessons` and open it as your Codex project, use an existing learner folder, or practise without saving.
 3. Tell Parlo which language you want to practise, which language you prefer for explanations, and something you want to do. You can give a preferred name or skip it. Parlo offers a few short scenes to find a starting point. You can ask for a hint, pass, or skip straight to your lesson.

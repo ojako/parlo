@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.install import install
+from scripts.install import install, link
 
 
 class InstallTest(unittest.TestCase):
@@ -53,3 +53,23 @@ class InstallTest(unittest.TestCase):
                 install(source, target)
             self.assertTrue((target / "lessons").is_symlink())
             self.assertEqual(list(external.iterdir()), [])
+
+    def test_link_backs_up_a_copy_and_plain_install_switches_back(self):
+        with tempfile.TemporaryDirectory() as workspace:
+            root = Path(workspace)
+            source = root / "checkout/skills/parlo"
+            (source / "lessons").mkdir(parents=True)
+            (source / "SKILL.md").write_text("Live")
+            target = root / ".agents/skills/parlo"
+            target.mkdir(parents=True)
+            (target / "custom.md").write_text("My edit")
+            with patch("builtins.print"):
+                link(source, target)
+                self.assertEqual(target.resolve(), source.resolve())
+                link(source, target)  # Relinking is harmless.
+                archive, = (root / ".agents/parlo-backups").iterdir()
+                self.assertEqual((archive / "parlo/custom.md").read_text(), "My edit")
+                install(source, target)
+            self.assertFalse(target.is_symlink())
+            self.assertEqual((target / "SKILL.md").read_text(), "Live")
+            self.assertEqual((source / "SKILL.md").read_text(), "Live")

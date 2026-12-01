@@ -5,6 +5,7 @@ import json
 import socket
 import sys
 import tempfile
+import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPResponse
@@ -102,3 +103,21 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(headers.get_content_type(), mime)
             self.assertIsNone(headers.get("Access-Control-Allow-Origin"))
             self.assertEqual(body, (dashboard.ASSET_DIR / name).read_bytes())
+
+    def test_running_finds_only_a_live_server_for_the_same_folder(self):
+        state = tempfile.TemporaryDirectory()
+        self.addCleanup(state.cleanup)
+        with patch.object(dashboard, "STATE_DIR", Path(state.name)):
+            self.assertIsNone(dashboard.running(self.root))
+            server = dashboard.ThreadingHTTPServer(("127.0.0.1", 0), dashboard.DashboardRequest)
+            self.addCleanup(server.server_close)
+            server.views = self.server.views
+            server.identity = {"pid": 1, "port": server.server_port, "code": "old", "root": str(self.root)}
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            self.addCleanup(server.shutdown)
+            Path(state.name).mkdir(exist_ok=True)
+            dashboard.state_path(self.root).write_text(json.dumps(server.identity))
+            self.assertEqual(dashboard.running(self.root), server.identity)
+            dashboard.state_path(self.root).write_text(json.dumps({**server.identity, "pid": 2}))
+            self.assertIsNone(dashboard.running(self.root))
